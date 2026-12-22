@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { supabase } from "@/lib/supabase";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,62 +37,18 @@ export default function RegisterPage() {
         return;
       }
 
-      // 1. 교회 코드 중복 확인
-      const { data: existingChurch } = await supabase
-        .from("churches")
-        .select("id")
-        .eq("code", churchCode.toLowerCase())
-        .single();
-
-      if (existingChurch) {
-        setError("이미 사용 중인 교회 코드입니다.");
+      // 서버에서 교회 + 교사 + 기본 달란트 설정 생성
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ churchName, churchCode, adminId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error || "등록 중 오류가 발생했습니다.");
         setIsLoading(false);
         return;
       }
-
-      // 2. 교회 생성
-      const { data: newChurch, error: churchError } = await supabase
-        .from("churches")
-        .insert([{
-          name: churchName,
-          code: churchCode.toLowerCase(),
-          primary_color: "#4285F4",
-        }] as never)
-        .select()
-        .single();
-
-      if (churchError || !newChurch) {
-        setError("교회 등록 중 오류가 발생했습니다.");
-        setIsLoading(false);
-        return;
-      }
-
-      const churchId = (newChurch as { id: string }).id;
-
-      // 3. 관리자 생성
-      const { error: adminError } = await supabase
-        .from("admins")
-        .insert([{
-          church_id: churchId,
-          name: "관리자",
-          login_id: adminId.toLowerCase(),
-          is_super: true,
-        }] as never);
-
-      if (adminError) {
-        // 롤백: 교회 삭제
-        await supabase.from("churches").delete().eq("id", churchId);
-        setError("교사 등록 중 오류가 발생했습니다.");
-        setIsLoading(false);
-        return;
-      }
-
-      // 4. 기본 달란트 설정 생성
-      await supabase.from("talent_settings").insert([
-        { church_id: churchId, quest_type: "attendance", amount: 10 },
-        { church_id: churchId, quest_type: "recitation", amount: 20 },
-        { church_id: churchId, quest_type: "qt", amount: 15 },
-      ] as never);
 
       setSuccess(true);
     } catch {

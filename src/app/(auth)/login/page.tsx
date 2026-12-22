@@ -4,8 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { supabase } from "@/lib/supabase";
-import type { Church, Student, Admin } from "@/types/database";
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -13,79 +11,31 @@ export default function LoginPage() {
   const [loginCode, setLoginCode] = useState("");
   const [error, setError] = useState("");
 
-  // 숫자만 있으면 학생, 문자가 포함되면 관리자
-  const isStudentCode = (code: string) => /^\d+$/.test(code);
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError("");
 
     try {
-      // 슈퍼 관리자 로그인 체크
-      if (churchCode.toLowerCase() === "god" && loginCode.toLowerCase() === "jesus") {
-        localStorage.setItem("user", JSON.stringify({
-          role: "super_admin",
-          name: "슈퍼 관리자"
-        }));
-        window.location.href = "/super-admin/dashboard";
+      // 서버에서 로그인 확인 후 세션 쿠키 발급
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ churchCode, loginCode }),
+      });
+      const json = await res.json();
+
+      if (!res.ok || !json.user) {
+        setError(json.error || "로그인 중 오류가 발생했습니다.");
         return;
       }
 
-      // 1. 교회 코드로 교회 찾기
-      const { data: churchData, error: churchError } = await supabase
-        .from("churches")
-        .select("*")
-        .eq("code", churchCode.toLowerCase())
-        .single();
-
-      const church = churchData as Church | null;
-
-      if (churchError || !church) {
-        setError("존재하지 않는 교회 코드입니다.");
-        setIsLoading(false);
-        return;
-      }
-
-      // 먼저 관리자 테이블에서 확인 (관리자 우선)
-      const { data: adminData } = await supabase
-        .from("admins")
-        .select("*")
-        .eq("church_id", church.id)
-        .eq("login_id", loginCode.toLowerCase())
-        .single();
-
-      const admin = adminData as Admin | null;
-
-      if (admin) {
-        localStorage.setItem("user", JSON.stringify({ ...admin, role: "admin", church }));
-        // 확실한 페이지 이동
-        window.location.href = "/admin/dashboard";
-        return;
-      }
-
-      // 관리자가 아니면 학생 테이블에서 확인
-      if (isStudentCode(loginCode)) {
-        const { data: studentData } = await supabase
-          .from("students")
-          .select("*")
-          .eq("church_id", church.id)
-          .eq("login_code", loginCode)
-          .single();
-
-        const student = studentData as Student | null;
-
-        if (student) {
-          localStorage.setItem("user", JSON.stringify({ ...student, role: "student", church }));
-          // 확실한 페이지 이동
-          window.location.href = "/student/dashboard";
-          return;
-        }
-
-        setError("존재하지 않는 학생 코드입니다.");
-      } else {
-        setError("존재하지 않는 교사 아이디입니다.");
-      }
+      // 화면 표시용 정보만 localStorage에 저장 (권한 판단은 서버 쿠키로 함)
+      localStorage.setItem("user", JSON.stringify(json.user));
+      const role = json.user.role;
+      window.location.href =
+        role === "super_admin" ? "/super-admin/dashboard" : role === "admin" ? "/admin/dashboard" : "/student/dashboard";
     } catch {
       setError("로그인 중 오류가 발생했습니다.");
     } finally {

@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS idx_quest_records_season_id ON quest_records(season_i
 
 -- 6. RLS 비활성화 (다른 테이블과 일관성 유지 — 개발 단계 기본값)
 -- 운영 환경에서 본격 보안 적용할 때 일괄로 켜야 함.
-ALTER TABLE seasons DISABLE ROW LEVEL SECURITY;
+ALTER TABLE seasons ENABLE ROW LEVEL SECURITY;
 
 -- ============================================
 -- 확인 쿼리

@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     setUser(null);
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
     window.location.href = "/login";
   }, []);
 

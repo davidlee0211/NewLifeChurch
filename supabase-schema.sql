@@ -120,18 +120,18 @@ CREATE INDEX idx_quizzes_church_id ON quizzes(church_id);
 CREATE INDEX idx_game_sessions_church_id ON game_sessions(church_id);
 
 -- ============================================
--- 3. RLS (Row Level Security) - 일단 비활성화
+-- 3. RLS (Row Level Security) - 활성화 (정책 없음: 서버의 service_role 키로만 접근)
 -- ============================================
 
--- RLS 비활성화 (개발 단계)
-ALTER TABLE churches DISABLE ROW LEVEL SECURITY;
-ALTER TABLE teams DISABLE ROW LEVEL SECURITY;
-ALTER TABLE students DISABLE ROW LEVEL SECURITY;
-ALTER TABLE admins DISABLE ROW LEVEL SECURITY;
-ALTER TABLE quest_records DISABLE ROW LEVEL SECURITY;
-ALTER TABLE talent_settings DISABLE ROW LEVEL SECURITY;
-ALTER TABLE quizzes DISABLE ROW LEVEL SECURITY;
-ALTER TABLE game_sessions DISABLE ROW LEVEL SECURITY;
+-- RLS 활성화
+ALTER TABLE churches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE teams ENABLE ROW LEVEL SECURITY;
+ALTER TABLE students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quest_records ENABLE ROW LEVEL SECURITY;
+ALTER TABLE talent_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quizzes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE game_sessions ENABLE ROW LEVEL SECURITY;
 
 -- ============================================
 -- 4. 기본 데이터 삽입

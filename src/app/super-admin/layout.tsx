@@ -36,8 +36,9 @@ export default function SuperAdminLayout({
     }
   }, [router]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     localStorage.removeItem("user");
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
     window.location.href = "/login";
   };
 

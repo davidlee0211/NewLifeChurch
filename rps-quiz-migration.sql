@@ -27,7 +27,7 @@ CREATE INDEX IF NOT EXISTS idx_rps_quizzes_order
   ON rps_quizzes(church_id, order_index);
 
 -- 2. RLS 비활성화 (다른 테이블과 일관성)
-ALTER TABLE rps_quizzes DISABLE ROW LEVEL SECURITY;
+ALTER TABLE rps_quizzes ENABLE ROW LEVEL SECURITY;
 
 -- 3. quest_records.type CHECK 제약 갱신 (rps_quiz 타입 허용)
 ALTER TABLE quest_records DROP CONSTRAINT IF EXISTS quest_records_type_check;
