@@ -5,7 +5,9 @@ export type Kid = {
   xp: number; gems: number; days: number;
 };
 export type Quest = { id: string; kidId: string; kind: "qt" | "verse"; day: string; week: string; ref: string; body: string; status: "wait" | "ok" | "again"; cheer: string };
-export type KidState = { church: string; stage: number; today: string; week: string; kid: Kid; quests: Quest[]; qt: (Qt & { su?: string }) | null; verses: string };
+/** 큐티의 '세 번 읽기' 문장: 본문 장절과 그 문장이 있는 쪽의 그림 (없으면 빈 글자) */
+export type Memory = { day: string; ref: string; passage: string; image: string };
+export type KidState = { church: string; stage: number; today: string; week: string; kid: Kid; quests: Quest[]; qt: (Qt & { su?: string }) | null; verses: string; memory: Memory[] };
 export type ParentState = { church: string; kids: Kid[]; quests: Quest[] };
 export type TeacherKid = Kid & { att: boolean; teacherGuardian: boolean; siblings: string[] };
 export type TeacherState = {

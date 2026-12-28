@@ -49,12 +49,12 @@ export const toQuest = (q: Row): Quest => ({ id: q.id, kidId: q.kid_id, kind: q.
 
 /**
  * 그 주의 말씀. 없으면 가장 최근 것, 그것도 없으면 예시.
- * 매일성경을 자동으로 쓰는 교회는 그 주에 직접 저장한 QT만 남긴다 (지난주 QT가 이어지지 않게).
+ * 매일성경을 자동으로 쓰는 교회는 그 주에 직접 저장한 QT와 암송만 남긴다 (지난주 것이 이어지지 않게).
  */
 export async function weeklyFor(church: Row, week: string): Promise<Weekly> {
   const rows = (await must(db().from("lk_weekly").select("week, data").eq("church_id", church.id).lte("week", week).order("week", { ascending: false }).limit(1))) as Row[];
   const data: Weekly = rows[0]?.data ?? DEFAULT_WEEKLY, auto = suAllowed(church) && data.auto !== false;
-  return { ...data, auto, qts: auto && rows[0]?.week !== week ? WEEKDAYS.map(() => ({ qt: "", ask: "" })) : data.qts };
+  return auto && rows[0]?.week !== week ? { ...data, auto, qts: WEEKDAYS.map(() => ({ qt: "", ask: "" })), verses: "" } : { ...data, auto };
 }
 
 export async function setJob(kid: Row, job: Job) { await must(db().from("lk_kids").update({ job }).eq("id", kid.id).select("id")); }

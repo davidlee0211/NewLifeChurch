@@ -89,6 +89,7 @@ label{margin-bottom:5px}
 .qtday{display:grid;grid-template-columns:72px 2fr 3fr;gap:8px;align-items:center;margin-top:10px}.qtday b{font:20px/1.2 Jua,'Noto Sans KR',sans-serif}.qtday small{display:block;font:14px 'Noto Sans KR',sans-serif;color:var(--soft)}
 @media(max-width:620px){.qtday{grid-template-columns:62px minmax(0,1fr)}.qtday b{grid-row:span 2}}
 .check{display:flex;align-items:center;gap:10px;cursor:pointer}.check input{width:26px;height:26px;padding:0;flex:none;accent-color:var(--leaf)}
+.cut{position:relative;overflow:hidden;aspect-ratio:640/171;margin-top:8px;border-radius:10px;background:#fff}.cut img{position:absolute;width:125%;max-width:none;left:-15%;top:-236.3%}
 .book{display:block;width:100%;height:auto;margin-top:10px;border-radius:8px}
 a{color:var(--ink)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:3px solid var(--ink);border-radius:14px;background:#fff;font:19px/1.2 Jua,'Noto Sans KR',sans-serif;text-decoration:none}a.btn:active{transform:translateY(2px)}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Boss, Comp, Crop, Hero, Hz, Scene } from "@/components/art";
-import { Bar, JobPick, Loading, Modal, starter, Stats, Tabs, useRole, type Act } from "@/components/ui";
+import { Bar, Cut, JobPick, Loading, Modal, starter, Stats, Tabs, useRole, type Act } from "@/components/ui";
 import { EYE, HAIR, HC, I, SKIN } from "@/game/art";
 import { skillFx } from "@/game/fx";
 import { companion, COST, daysLeft, GAIN, itemStat, JOB, level, lines, speakRef, type Equip, type Job, type Look, type Slot } from "@/game/rules";
@@ -69,9 +69,9 @@ function Room({ s, k, act, busy, tell }: P) {
 
 const Mark = ({ q }: { q: Quest }) => q.status === "wait" ? <span className="pill">빛 친구가 보고 있어요</span> : q.status === "ok" ? <span className="pill ok">승인받았어요</span> : <span className="pill again">같이 다시 해보자</span>;
 /** 성서유니온 어린이 매일성경 (저학년) */
-function Book({ act, close }: { act: Act; close: () => void }) {
+function Book({ day, act, close }: { day: string; act: Act; close: () => void }) {
   const [img, setImg] = useState<string[] | null>(null);
-  useEffect(() => { let on = true; act<{ images?: string[] }>("su").then((r) => { if (on) setImg(r?.images ?? []); }); return () => { on = false; }; }, [act]);
+  useEffect(() => { let on = true; act<{ images?: string[] }>("su", { day }).then((r) => { if (on) setImg(r?.images ?? []); }); return () => { on = false; }; }, [act, day]);
   return <Modal onClose={close}><div className="row" style={{ justifyContent: "space-between" }}><h2>어린이 매일성경</h2><button onClick={close}>닫기</button></div>
     {!img ? <p role="status">불러오는 중이에요.</p> : !img.length ? <p>아직 큐티가 올라오지 않았어요. 성경책으로 읽어 볼까요?</p>
       // eslint-disable-next-line @next/next/no-img-element
@@ -80,13 +80,13 @@ function Book({ act, close }: { act: Act; close: () => void }) {
 }
 function Quests({ s, act, busy }: P) {
   const q = s.quests.find((x) => x.kind === "qt" && x.day === s.today), w = s.quests.filter((x) => x.kind === "verse" && x.week === s.week), full = w.filter((x) => x.status !== "again").length >= 3;
-  const [text, setText] = useState(q?.status === "again" ? q.body : ""), [voice, setVoice] = useState(false), [book, setBook] = useState(false);
+  const [text, setText] = useState(q?.status === "again" ? q.body : ""), [voice, setVoice] = useState(false), [book, setBook] = useState("");
   const send = async (a: string, i: object) => { if (await act(a, i)) beep([659, 880]); };
   const read = (p: string[]) => { setVoice(true); setTimeout(() => say(p), 0); };
   return <>
-    {book && <Book act={act} close={() => setBook(false)} />}
+    {book && <Book day={book} act={act} close={() => setBook("")} />}
     <h2>오늘의 퀘스트</h2>
-    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p>{s.qt.su && <button style={{ marginTop: 10 }} onClick={() => setBook(true)}>어린이 매일성경 펴기</button>}</> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
+    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p>{s.qt.su && <button style={{ marginTop: 10 }} onClick={() => setBook(s.qt!.su!)}>어린이 매일성경 펴기</button>}</> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
       {q && q.status !== "again" ? <><p style={{ margin: "10px 0", overflowWrap: "anywhere" }}>“{q.body}”</p><Mark q={q} /></> : s.qt && <>
         {q && <p style={{ marginTop: 8 }}><Mark q={q} /> {q.cheer}</p>}
         <label htmlFor="qt">한 줄로 적기</label><textarea id="qt" rows={3} maxLength={300} placeholder="어린 동생은 말한 것을 부모님이 적어 주세요" value={text} onChange={(e) => setText(e.target.value)} />
@@ -94,6 +94,11 @@ function Quests({ s, act, busy }: P) {
           <button onClick={() => read([speakRef(s.qt!.qt), s.qt!.ask])}>읽어주기</button></div></>}
     </div>
     <h2 style={{ marginTop: 24 }}>이번 주 암송</h2><p className="note">한 절에 빛의 조각 {GAIN.verse}개, 일주일에 세 절까지 보낼 수 있어요.</p>
+    {s.memory.map((m) => { const d = w.find((x) => x.ref === m.ref); return (
+      <div className="card" key={m.day}><h3>{m.day === s.today ? "오늘의 암송" : m.ref}</h3>{m.passage && <p>{m.passage}</p>}
+        {m.image ? <Cut src={m.image} /> : <p>큐티의 “세 번 읽기” 문장을 외워 보세요.</p>}
+        <div className="row" style={{ marginTop: 10 }}><button onClick={() => setBook(m.day)}>큐티에서 빈칸 찾기</button>{d && <Mark q={d} />}
+          {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref: m.ref })}>외웠어요, 보내기</button>}</div></div>); }).reverse()}
     {lines(s.verses, 2).map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
       <div className="card" key={ref}><h3>{ref}</h3><p className="j" style={{ fontSize: 22 }}>{body}</p>
         <div className="row" style={{ marginTop: 10 }}><button onClick={() => read([body])}>들어 보기</button>{d && <Mark q={d} />}

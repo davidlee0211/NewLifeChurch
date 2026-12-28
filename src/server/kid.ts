@@ -1,12 +1,17 @@
 import "server-only";
 import { I } from "@/game/art";
-import { COST, JOB, lines, qtOn, SLOTS, type Job, type Slot } from "@/game/rules";
-import type { KidState } from "@/game/types";
+import { COST, JOB, lines, memoryDays, memoryRef, qtOn, SLOTS, type Job, type Slot } from "@/game/rules";
+import type { KidState, Memory } from "@/game/types";
 import { dates, int, jobOf, kidsWhere, lookOf, setJob, str, toQuest, weeklyFor, type Input } from "./common";
 import { db, Fail, must } from "./db";
 import type { Row } from "./session";
 import { suImages, suRef } from "./su";
 
+/** 사이트가 멈춰도 화면은 열리게, 못 찾은 것은 비워 둔다 */
+async function memoryOf(day: string): Promise<Memory> {
+  const [passage, images] = await Promise.all([suRef(day), suImages(day).catch(() => [] as string[])]);
+  return { day, ref: memoryRef(day), passage, image: images[1] || "" };
+}
 type Ctx = { me: Row; church: Row };
 export async function state({ me, church }: Ctx): Promise<KidState> {
   const { today, week } = dates(church);
@@ -16,8 +21,9 @@ export async function state({ me, church }: Ctx): Promise<KidState> {
     weeklyFor(church, week),
   ]);
   const qt = qtOn(w, today);
-  if (qt?.su) qt.qt = (await suRef(qt.su)) || "오늘의 매일성경"; // 사이트가 멈춰도 QT는 할 수 있게
-  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, verses: w.verses };
+  const [passage, memory] = await Promise.all([qt?.su ? suRef(qt.su) : "", Promise.all(memoryDays(w, week, today).map(memoryOf))]);
+  if (qt?.su) qt.qt = passage || "오늘의 매일성경"; // 사이트가 멈춰도 QT는 할 수 있게
+  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, verses: w.verses, memory };
 }
 const patch = (id: string, v: Row) => must(db().from("lk_kids").update(v).eq("id", id).select("id"));
 const needJob = (me: Row) => { if (!me.job) throw new Fail("먼저 직업을 골라 주세요."); return me.job as Job; };
@@ -33,16 +39,18 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     const r = await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "qt", p_day: today, p_week: week, p_ref: "", p_body: str(i.text, 300, 1) }));
     if ((r as unknown) === "done") throw new Fail("오늘 QT는 이미 보냈어요.");
   },
-  /** 오늘 QT의 어린이 매일성경 그림 주소 */
-  su: async ({ church }) => {
-    const { today, week } = dates(church), qt = qtOn(await weeklyFor(church, week), today);
-    if (!qt?.su) throw new Fail("오늘은 볼 수 있는 큐티가 없어요.");
-    return { images: await suImages(qt.su) };
+  /** 이번 주 어린이 매일성경 그림 주소 (오늘까지) */
+  su: async ({ church }, i) => {
+    const { today, week } = dates(church), day = memoryDays(await weeklyFor(church, week), week, today).find((d) => d === i.day);
+    if (!day) throw new Fail("그날은 볼 수 있는 큐티가 없어요.");
+    return { images: await suImages(day) };
   },
   verse: async ({ me, church }, i) => {
     const { today, week } = dates(church), ref = str(i.ref, 100, 1);
-    if (!lines((await weeklyFor(church, week)).verses, 2).some((v) => v[0] === ref)) throw new Fail("이번 주 구절이 아니에요.");
-    const r = (await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "verse", p_day: today, p_week: week, p_ref: ref, p_body: "" }))) as unknown;
+    const w = await weeklyFor(church, week), day = memoryDays(w, week, today).find((d) => memoryRef(d) === ref);
+    if (!day && !lines(w.verses, 2).some((v) => v[0] === ref)) throw new Fail("이번 주 구절이 아니에요.");
+    const m = day && (await memoryOf(day)); // 부모님이 같은 문장을 보고 확인하도록 함께 저장
+    const r = (await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "verse", p_day: today, p_week: week, p_ref: ref, p_body: m ? `${m.passage}\n${m.image}` : "" }))) as unknown;
     if (r === "done") throw new Fail("이미 보낸 구절이에요.");
     if (r === "full") throw new Fail("이번 주 암송은 세 절까지예요.");
   },

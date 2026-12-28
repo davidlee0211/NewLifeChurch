@@ -146,7 +146,7 @@ function WordForm({ week, data, busy, save, su, act }: { week: string; su: boole
   const [v, setV] = useState(data), [err, setErr] = useState(""), [refs, setRefs] = useState<string[] | null>(null);
   useEffect(() => { if (su) act<{ refs?: string[] }>("suWeek", { week }).then((r) => setRefs(r?.refs ?? [])); }, [su, act, week]);
   // 끄면 매일성경 본문을 채워 두고 고치게 하고, 켜면 본문 칸을 비워 자동으로 나오게 한다
-  const setAuto = (auto: boolean) => setV({ ...v, auto, qts: v.qts.map((q, i) => ({ ...q, qt: auto ? "" : q.qt || refs?.[i] || "" })) });
+  const setAuto = (auto: boolean) => setV({ ...v, auto, verses: auto ? "" : v.verses, qts: v.qts.map((q, i) => ({ ...q, qt: auto ? "" : q.qt || refs?.[i] || "" })) });
   const day = (i: number, x: Partial<Weekly["qts"][number]>) => setV({ ...v, qts: v.qts.map((q, n) => (n === i ? { ...q, ...x } : q)) });
   const t = (k: Exclude<keyof Weekly, "qts" | "auto">, l: string, rows = 0) => <><label htmlFor={k}>{l}</label>{rows ? <textarea id={k} rows={rows} spellCheck={false} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <input id={k} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</>;
   return <div className="card"><h3>QT (월요일부터 금요일까지)</h3>{su && <label className="check"><input type="checkbox" checked={!!v.auto} onChange={(e) => setAuto(e.target.checked)} /> 성서유니온 매일성경 자동으로 쓰기</label>}
@@ -154,7 +154,7 @@ function WordForm({ week, data, busy, save, su, act }: { week: string; su: boole
     {v.qts.map((q, i) => <div className="qtday" key={i}><b>{WEEKDAYS[i]} <small>{md(addDays(week, i - 6))}</small></b>
       <input aria-label={`${WEEKDAYS[i]}요일 QT 본문`} placeholder={v.auto ? (!refs ? "찾는 중이에요" : refs[i] ? `자동: ${refs[i]}` : "자동: 그날의 매일성경") : "본문 (예: 요한복음 3:16-17)"} maxLength={100} value={q.qt} onChange={(e) => day(i, { qt: e.target.value })} />
       <input aria-label={`${WEEKDAYS[i]}요일 QT 질문`} placeholder="질문 (안 적어도 돼요)" maxLength={300} value={q.ask} onChange={(e) => day(i, { ask: e.target.value })} /></div>)}
-    <h3 style={{ marginTop: 22 }}>암송과 보스전</h3>{t("verses", "암송 구절, 한 줄에 하나씩: 장절 | 구절", 4)}{t("sref", "마지막에 외칠 말씀의 장절")}{t("shout", "마지막에 외칠 말씀")}{t("quiz", "보스전 퀴즈, 한 줄에 하나씩: 문제 | 정답 | 오답 | 오답 | 오답", 9)}
+    <h3 style={{ marginTop: 22 }}>암송과 보스전</h3>{v.auto && <p className="note">암송은 매일 큐티의 “세 번 읽기” 문장이 저절로 나와요.</p>}{t("verses", v.auto ? "더 외울 구절 (안 적어도 돼요), 한 줄에 하나씩: 장절 | 구절" : "암송 구절, 한 줄에 하나씩: 장절 | 구절", 4)}{t("sref", "마지막에 외칠 말씀의 장절")}{t("shout", "마지막에 외칠 말씀")}{t("quiz", "보스전 퀴즈, 한 줄에 하나씩: 문제 | 정답 | 오답 | 오답 | 오답", 9)}
     <p className="note">5문제 이상 넣어 주세요. 보기 앞에 그림 이모지를 붙이면 크게 보여요. 새로 저장하지 않으면 지난주 내용이 그대로 이어져요.</p><p className="err" role="alert">{err}</p>
     <button className="go" disabled={busy} style={{ marginTop: 10 }} onClick={() => { setErr(""); try { checkWeekly(v); save(v); } catch (e) { setErr((e as Error).message); } }}>저장</button></div>;
 }

@@ -73,12 +73,22 @@ export const Stats = ({ k, style }: { k: Kid; style?: React.CSSProperties }) => 
 
 const PRAISE = ["정말 잘했어!", "네 마음이 참 예쁘다", "같이 읽어서 기뻤어", "오늘도 빛이 나는구나"];
 /** 승인 카드: 부모님과 선생님이 함께 쓴다 */
+/** 큐티 둘째 쪽에서 '세 번 읽기' 문장만 잘라 보여준다 (평일 교재는 늘 같은 자리에 있다) */
+export const Cut = ({ src }: { src: string }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <div className="cut"><img src={src} alt="오늘 외울 문장. 빈칸은 큐티 본문에 있어요." referrerPolicy="no-referrer" /></div>
+);
+function Recite({ body }: { body: string }) {
+  const [passage, src] = body.split("\n");
+  return <><p>{passage && <><b>{passage}</b>에서 외운 문장이에요. </>}아이가 외우는 것을 들어 주세요.</p>
+    {src && <><Cut src={src} /><p><a href={src.replace("-2.", "-1.")} target="_blank" rel="noreferrer">빈칸에 들어갈 말은 큐티 본문에서 보기</a></p></>}</>;
+}
 export function ReviewCard({ q, name, date, busy, send }: { q: Quest; name: string; date: string; busy: boolean; send: (ok: boolean, cheer: string) => void }) {
   const [cheer, setCheer] = useState("");
   return (
     <div className="card">
       <h3>{q.kind === "qt" ? "QT" : `암송 ${q.ref}`}</h3><p className="note">{name}, {date}</p>
-      {q.kind === "qt" ? <p style={{ fontSize: 20, margin: "6px 0", overflowWrap: "anywhere" }}>“{q.body}”</p> : <p>아이가 외우는 것을 들어 주세요.</p>}
+      {q.kind === "qt" ? <p style={{ fontSize: 20, margin: "6px 0", overflowWrap: "anywhere" }}>“{q.body}”</p> : <Recite body={q.body} />}
       <label htmlFor={"m" + q.id}>응원 한마디</label>
       <input id={"m" + q.id} maxLength={60} placeholder="비워 두어도 괜찮아요" value={cheer} onChange={(e) => setCheer(e.target.value)} />
       <div className="chips">{PRAISE.map((p) => <button key={p} style={{ fontSize: 16 }} onClick={() => setCheer(p)}>{p}</button>)}</div>

@@ -118,6 +118,10 @@ export function qtOn(w: Weekly, day: string): (Qt & { su?: string }) | null {
   if (!x || (!x.qt && !w.auto)) return null;
   return { qt: x.qt, ask: x.ask || DEFAULT_ASK, ...(x.qt ? {} : { su: day }) };
 }
+/** 자동일 때 이번 주에 외울 수 있는 큐티 날짜들 (월요일부터 오늘까지, 본문을 바꾼 요일은 뺀다) */
+export const memoryDays = (w: Weekly, week: string, today: string) =>
+  w.auto ? w.qts.flatMap((x, i) => { const d = addDays(week, i - 6); return x.qt || d > today ? [] : [d]; }) : [];
+export const memoryRef = (day: string) => `${md(day)} 세 번 읽기`;
 /** 소리 내어 읽을 때: 사무엘상 17:45-47 → 사무엘상 17장 45절부터 47절 */
 export const speakRef = (r: string) => r.replace(/(\d+):(\d+)/g, "$1장 $2절").replace(/절?\s*[-~–]\s*/g, "절부터 ").replace(/(\d)$/, "$1절");
 /** 잘못되면 이유를 담아 throw */
@@ -125,7 +129,7 @@ export function checkWeekly(w: Weekly) {
   if (!w.auto && !w.qts.some((x) => x.qt)) throw new Error("QT 본문을 하루 이상 적어 주세요.");
   if (!w.auto) w.qts.forEach((x, i) => { if (x.ask && !x.qt) throw new Error(`${WEEKDAYS[i]}요일 QT는 질문만 있어요. 본문도 적어 주세요.`); });
   const v = lines(w.verses, 2);
-  if (!v.length) throw new Error("암송 구절을 한 절 이상 적어 주세요.");
+  if (!w.auto && !v.length) throw new Error("암송 구절을 한 절 이상 적어 주세요.");
   if (new Set(v.map((x) => x[0])).size !== v.length) throw new Error("암송 구절의 장절이 서로 달라야 해요.");
   const q = lines(w.quiz, 3);
   if (q.length < 5) throw new Error("퀴즈를 5문제 이상 넣어 주세요.");
