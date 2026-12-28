@@ -15,9 +15,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="ko">
       <head>
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" />
+        <link rel="preload" href="/fonts/jua-1.woff2" as="font" type="font/woff2" crossOrigin="" />
+        <link rel="preload" href="/fonts/noto-1.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>
         {children}

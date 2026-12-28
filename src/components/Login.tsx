@@ -53,7 +53,7 @@ export default function Login({ code, asTeacher = false, made = false }: { code?
         </form>
         <div className="under">
           {/* 진짜 링크라서 화면이 다 준비되기 전에 눌러도 바뀐다 */}
-          <a className="btn" href={teacher ? "?" : "?teacher=1"} onClick={swap}>{teacher ? "아이·부모님 로그인" : "선생님 로그인"}</a>
+          <a className="btn" href={teacher ? "?" : "?teacher=1"} onClick={swap}>{teacher ? "아이와 부모님 로그인" : "선생님 로그인"}</a>
           <Link className="btn" href="/register">새 교회 만들기</Link>
         </div>
       </main>
