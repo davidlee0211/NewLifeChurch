@@ -81,6 +81,9 @@ body{word-break:keep-all;overflow-wrap:break-word}
 .bub{z-index:3}
 @media(max-width:480px){.bar{gap:6px 8px}.bar h1{font-size:20px}.bar .gem{font-size:15px;border-width:2px;padding:2px 9px}.bar button{padding:4px 11px;font-size:16px;min-height:44px}}
 #app{min-height:100dvh}
+/* 입력칸은 테두리 색만 바꾼다. 바깥에 그리면 위의 이름표 글자를 가린다. */
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #2a7de1;outline-offset:-3px;border-color:#2a7de1}
+label{margin-bottom:5px}
 a{color:var(--ink)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border:3px solid var(--ink);border-radius:14px;background:#fff;font:19px/1.2 Jua,'Noto Sans KR',sans-serif;text-decoration:none}a.btn:active{transform:translateY(2px)}
 .under{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
