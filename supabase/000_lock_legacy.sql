@@ -13,3 +13,11 @@ begin
   end loop;
 end $$;
 commit;
+
+-- 사진 저장소: 누구나 올리고 지울 수 있던 규칙 삭제. 업로드는 서버가 발급한 서명 주소로만 한다.
+begin;
+drop policy if exists "qt-submissions insert" on storage.objects;
+drop policy if exists "qt-submissions delete" on storage.objects;
+drop policy if exists "qt-topics insert" on storage.objects;
+drop policy if exists "qt-topics delete" on storage.objects;
+commit;
