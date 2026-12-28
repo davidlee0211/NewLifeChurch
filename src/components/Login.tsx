@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import type { Equip } from "@/game/rules";
 import { Comp, Hz, Scene } from "./art";
 import { post } from "./ui";
@@ -9,13 +9,18 @@ const E = (o: Partial<Equip>): Equip => ({ skin: 0, hair: 0, hc: 0, eye: 0, hat:
 const LINE = [E({ hat: 6, body: 4, wep: 6, shd: 3, cape: 1, foot: 2 }), E({ hair: 1, hc: 2, eye: 2, hat: 3, body: 1, cape: 2, wep: 7 }), E({ skin: 2, hair: 2, hc: 1, hat: 4, body: 2, wep: 5 })];
 type Left = { kid?: string; parent?: boolean; teacher?: string };
 
-export default function Login({ code }: { code?: string }) {
-  const [teacher, setTeacher] = useState(false), [church, setChurch] = useState(code || ""), [a, setA] = useState(""), [b, setB] = useState("");
+export default function Login({ code, asTeacher = false }: { code?: string; asTeacher?: boolean }) {
+  const [teacher, setTeacher] = useState(asTeacher), [church, setChurch] = useState(code || ""), [a, setA] = useState(""), [b, setB] = useState("");
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [left, setLeft] = useState<Left>({});
   useEffect(() => {
     if (!code) try { setChurch(localStorage.getItem("church") || ""); } catch {}
     post<Left>("auth/sessions").then(setLeft).catch(() => {});
   }, [code]);
+  function swap(e: MouseEvent) {
+    e.preventDefault(); setTeacher(!teacher); setErr(""); setA(""); setB("");
+    // 바뀐 것이 눈에 띄게 적을 칸을 선택한다. 휴대폰은 자판이 올라와 화면을 가리므로 제외.
+    if (matchMedia("(pointer: fine)").matches) document.getElementById(church ? "a" : "church")?.focus();
+  }
   async function submit(e: FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
@@ -46,7 +51,8 @@ export default function Login({ code }: { code?: string }) {
           <button className="go" disabled={busy}>들어가기</button>
         </form>
         <div className="under">
-          <button onClick={() => { setTeacher(!teacher); setErr(""); setA(""); setB(""); }}>{teacher ? "아이·부모님 로그인" : "선생님 로그인"}</button>
+          {/* 진짜 링크라서 화면이 다 준비되기 전에 눌러도 바뀐다 */}
+          <a className="btn" href={teacher ? "?" : "?teacher=1"} onClick={swap}>{teacher ? "아이·부모님 로그인" : "선생님 로그인"}</a>
           <Link className="btn" href="/register">새 교회 만들기</Link>
         </div>
       </main>
