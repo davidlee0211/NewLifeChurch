@@ -16,7 +16,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko">
       <head>
         <link rel="preload" href="/fonts/jua-1.woff2" as="font" type="font/woff2" crossOrigin="" />
-        <link rel="preload" href="/fonts/noto-1.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>
         {children}

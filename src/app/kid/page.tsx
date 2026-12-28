@@ -76,7 +76,7 @@ function Book({ day, act, close }: { day: string; act: Act; close: () => void })
     {!img ? <p role="status">불러오는 중이에요.</p> : !img.length ? <p>아직 큐티가 올라오지 않았어요. 성경책으로 읽어 볼까요?</p>
       // eslint-disable-next-line @next/next/no-img-element
       : img.map((u, i) => <img key={u} className="book" src={u} alt={`어린이 매일성경 ${i + 1}쪽`} referrerPolicy="no-referrer" />)}
-    <p className="note" style={{ marginTop: 8 }}>ⓒ 한국성서유니온선교회</p></Modal>;
+    <p className="note" style={{ marginTop: 8 }}>저작권: 한국성서유니온선교회</p></Modal>;
 }
 function Quests({ s, act, busy }: P) {
   const q = s.quests.find((x) => x.kind === "qt" && x.day === s.today), w = s.quests.filter((x) => x.kind === "verse" && x.week === s.week), full = w.filter((x) => x.status !== "again").length >= 3;

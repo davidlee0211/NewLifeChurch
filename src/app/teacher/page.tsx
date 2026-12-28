@@ -124,7 +124,7 @@ function KidModal({ s, k, act, busy, tell, codes, print, close }: P & { k: Teach
   const show = async (w: "kid" | "parent") => { if (see[w]) return setSee({ ...see, [w]: false }); const v = c ?? (await codes()); if (v) { setC(v); setSee({ ...see, [w]: true }); } };
   const again = async (w: "kid" | "parent") => { if (sure !== w) return setSure(w); setSure(""); if (await act("reissue", { kid: k.id, who: w })) { setC(await codes()); setSee({ ...see, [w]: true }); tell("새 코드를 만들었어요. 이전 코드로는 들어올 수 없어요."); } };
   const slip = async (w: "kid" | "parent") => { const v = c ?? (await codes()); if (v) print(w, v, [k]); };
-  const code = (w: "kid" | "parent", t: string) => <div className="card"><div className="row"><b style={{ minWidth: 84 }}>{t}</b><span className="code">{see[w] && c?.[k.id] ? c[k.id][w] : w === "kid" ? "••••" : "••••••"}</span></div>
+  const code = (w: "kid" | "parent", t: string) => <div className="card"><div className="row"><b style={{ minWidth: 84 }}>{t}</b><span className="code">{see[w] && c?.[k.id] ? c[k.id][w] : w === "kid" ? "****" : "******"}</span></div>
     <div className="row" style={{ marginTop: 8 }}><button onClick={() => show(w)}>{see[w] ? "가리기" : "보기"}</button><button onClick={() => slip(w)}>안내문 출력</button><button disabled={busy} onClick={() => again(w)}>{sure === w ? "정말 바꿀까요?" : "새로 발급"}</button></div>
     {w === "parent" && k.siblings.length > 0 && <p className="note" style={{ marginTop: 6 }}>{k.siblings.map((i) => s.kids.find((x) => x.id === i)?.name).join(", ")}와(과) 함께 써요. 새로 발급하면 모두 바뀌어요.</p>}</div>;
   if (job) return <JobModal k={k} act={act} busy={busy} close={() => setJob(false)} />;
