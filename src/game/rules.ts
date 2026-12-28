@@ -101,7 +101,7 @@ export function nextTurn(prev: BattleState) { const s = clone(prev); s.i++; if (
 
 /* ---------- 말씀과 문제 ---------- */
 /** qts는 월요일부터 금요일까지 다섯 칸. 본문이 비어 있으면 그날은 QT가 없다. */
-export type Qt = { qt: string; ask: string };
+export type Qt = { qt: string; ask: string; su?: string }; // su: 성서유니온에서 불러온 본문이면 그 날짜
 export type Weekly = { qts: Qt[]; verses: string; quiz: string; sref: string; shout: string };
 export function lines(text: string, min: number): string[][] {
   return text.split("\n").filter((l) => l.trim()).map((l, i) => {
@@ -115,7 +115,7 @@ export const DEFAULT_ASK = "오늘 말씀에서 마음에 남은 것은 무엇�
 /** 그날의 QT. 주말이거나 본문이 없으면 null */
 export function qtOn(w: Weekly, day: string): Qt | null {
   const x = w.qts[new Date(day + "T00:00:00Z").getUTCDay() - 1];
-  return x?.qt ? { qt: x.qt, ask: x.ask || DEFAULT_ASK } : null;
+  return x?.qt ? { ...x, ask: x.ask || DEFAULT_ASK } : null;
 }
 /** 소리 내어 읽을 때: 사무엘상 17:45-47 → 사무엘상 17장 45절부터 47절 */
 export const speakRef = (r: string) => r.replace(/(\d+):(\d+)/g, "$1장 $2절").replace(/절?\s*[-~–]\s*/g, "절부터 ").replace(/(\d)$/, "$1절");

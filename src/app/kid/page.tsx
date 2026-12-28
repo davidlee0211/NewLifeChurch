@@ -68,14 +68,31 @@ function Room({ s, k, act, busy, tell }: P) {
 }
 
 const Mark = ({ q }: { q: Quest }) => q.status === "wait" ? <span className="pill">빛 친구가 보고 있어요</span> : q.status === "ok" ? <span className="pill ok">승인받았어요</span> : <span className="pill again">같이 다시 해보자</span>;
+/** 성서유니온 어린이 매일성경. 고른 학년은 이 기기에 기억한다. */
+function Book({ act, close }: { act: Act; close: () => void }) {
+  const [grade, setGrade] = useState(() => { try { return localStorage.getItem("grade") === "high" ? "high" : "low"; } catch { return "low"; } }), [img, setImg] = useState<string[] | null>(null);
+  useEffect(() => {
+    let on = true; setImg(null);
+    try { localStorage.setItem("grade", grade); } catch {}
+    act<{ images?: string[] }>("su", { grade }).then((r) => { if (on) setImg(r?.images ?? []); });
+    return () => { on = false; };
+  }, [grade, act]);
+  return <Modal onClose={close}><div className="row" style={{ justifyContent: "space-between" }}><h2>어린이 매일성경</h2><button onClick={close}>닫기</button></div>
+    <div className="chips"><button aria-pressed={grade === "low"} onClick={() => setGrade("low")}>저학년</button><button aria-pressed={grade === "high"} onClick={() => setGrade("high")}>고학년</button></div>
+    {!img ? <p role="status">불러오는 중이에요.</p> : !img.length ? <p>아직 큐티가 올라오지 않았어요. 성경책으로 읽어 볼까요?</p>
+      // eslint-disable-next-line @next/next/no-img-element
+      : img.map((u, i) => <img key={u} className="book" src={u} alt={`어린이 매일성경 ${i + 1}쪽`} referrerPolicy="no-referrer" />)}
+    <p className="note" style={{ marginTop: 8 }}>ⓒ 한국성서유니온선교회</p></Modal>;
+}
 function Quests({ s, act, busy }: P) {
   const q = s.quests.find((x) => x.kind === "qt" && x.day === s.today), w = s.quests.filter((x) => x.kind === "verse" && x.week === s.week), full = w.filter((x) => x.status !== "again").length >= 3;
-  const [text, setText] = useState(q?.status === "again" ? q.body : ""), [voice, setVoice] = useState(false);
+  const [text, setText] = useState(q?.status === "again" ? q.body : ""), [voice, setVoice] = useState(false), [book, setBook] = useState(false);
   const send = async (a: string, i: object) => { if (await act(a, i)) beep([659, 880]); };
   const read = (p: string[]) => { setVoice(true); setTimeout(() => say(p), 0); };
   return <>
+    {book && <Book act={act} close={() => setBook(false)} />}
     <h2>오늘의 퀘스트</h2>
-    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p></> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
+    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p>{s.qt.su && <button style={{ marginTop: 10 }} onClick={() => setBook(true)}>어린이 매일성경 펴기</button>}</> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
       {q && q.status !== "again" ? <><p style={{ margin: "10px 0", overflowWrap: "anywhere" }}>“{q.body}”</p><Mark q={q} /></> : s.qt && <>
         {q && <p style={{ marginTop: 8 }}><Mark q={q} /> {q.cheer}</p>}
         <label htmlFor="qt">한 줄로 적기</label><textarea id="qt" rows={3} maxLength={300} placeholder="어린 동생은 말한 것을 부모님이 적어 주세요" value={text} onChange={(e) => setText(e.target.value)} />

@@ -5,6 +5,7 @@ import type { KidState } from "@/game/types";
 import { dates, int, jobOf, kidsWhere, lookOf, setJob, str, toQuest, weeklyFor, type Input } from "./common";
 import { db, Fail, must } from "./db";
 import type { Row } from "./session";
+import { suAllowed, suPage } from "./su";
 
 type Ctx = { me: Row; church: Row };
 export async function state({ me, church }: Ctx): Promise<KidState> {
@@ -14,7 +15,9 @@ export async function state({ me, church }: Ctx): Promise<KidState> {
     must(db().from("lk_quests").select("*").eq("kid_id", me.id).order("created_at", { ascending: false }).limit(30)) as Promise<Row[]>,
     weeklyFor(church.id, week),
   ]);
-  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt: qtOn(w, today), verses: w.verses };
+  const qt = qtOn(w, today);
+  if (qt && !suAllowed(church)) delete qt.su;
+  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, verses: w.verses };
 }
 const patch = (id: string, v: Row) => must(db().from("lk_kids").update(v).eq("id", id).select("id"));
 const needJob = (me: Row) => { if (!me.job) throw new Fail("먼저 직업을 골라 주세요."); return me.job as Job; };
@@ -29,6 +32,12 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     if (!qtOn(await weeklyFor(church.id, week), today)) throw new Fail("오늘은 QT가 없는 날이에요.");
     const r = await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "qt", p_day: today, p_week: week, p_ref: "", p_body: str(i.text, 300, 1) }));
     if ((r as unknown) === "done") throw new Fail("오늘 QT는 이미 보냈어요.");
+  },
+  /** 오늘 QT의 어린이 매일성경 그림 주소 */
+  su: async ({ church }, i) => {
+    const { today, week } = dates(church), qt = qtOn(await weeklyFor(church.id, week), today);
+    if (!qt?.su || !suAllowed(church)) throw new Fail("오늘은 볼 수 있는 큐티가 없어요.");
+    return { images: (await suPage(qt.su, i.grade === "high" ? "high" : "low")).images };
   },
   verse: async ({ me, church }, i) => {
     const { today, week } = dates(church), ref = str(i.ref, 100, 1);

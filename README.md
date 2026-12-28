@@ -11,7 +11,7 @@
 
 ## 실행
 
-`.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`(32자 이상), `SUPER_ADMIN_CHURCH_CODE`, `SUPER_ADMIN_LOGIN_CODE`가 필요합니다.
+`.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET`(32자 이상), `SUPER_ADMIN_CHURCH_CODE`, `SUPER_ADMIN_LOGIN_CODE`가 필요합니다. 성서유니온 어린이 매일성경을 쓰도록 허락받은 교회는 `SU_CHURCHES`에 교회 코드를 쉼표로 적습니다 (`*`는 모든 교회).
 
 ```
 npm install

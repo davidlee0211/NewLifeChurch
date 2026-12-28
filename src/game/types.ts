@@ -9,7 +9,7 @@ export type KidState = { church: string; stage: number; today: string; week: str
 export type ParentState = { church: string; kids: Kid[]; quests: Quest[] };
 export type TeacherKid = Kid & { att: boolean; teacherGuardian: boolean; siblings: string[] };
 export type TeacherState = {
-  church: { name: string; code: string; stage: number }; me: { id: string; name: string; owner: boolean }; today: string; week: string;
+  church: { name: string; code: string; stage: number; su: boolean }; me: { id: string; name: string; owner: boolean }; today: string; week: string;
   kids: TeacherKid[]; pending: Quest[]; weekly: Record<string, Weekly>;
   teachers: { id: string; name: string; loginId: string; owner: boolean }[]; battle: { id: string; state: BattleState } | null;
 };
