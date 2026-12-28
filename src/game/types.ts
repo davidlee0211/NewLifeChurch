@@ -1,0 +1,16 @@
+// 서버가 화면에 보내는 데이터 모양
+import type { BattleState, Equip, Job, Slot, Weekly } from "./rules";
+export type Kid = {
+  id: string; name: string; job: Job | null; e: Equip; own: Record<Slot, number[]>; skills: Record<Job, number>;
+  xp: number; gems: number; days: number;
+};
+export type Quest = { id: string; kidId: string; kind: "qt" | "verse"; day: string; week: string; ref: string; body: string; status: "wait" | "ok" | "again"; cheer: string };
+export type KidState = { church: string; stage: number; today: string; week: string; kid: Kid; quests: Quest[]; weekly: Pick<Weekly, "qt" | "ask" | "verses"> };
+export type ParentState = { church: string; kids: Kid[]; quests: Quest[] };
+export type TeacherKid = Kid & { att: boolean; teacherGuardian: boolean; siblings: string[] };
+export type TeacherState = {
+  church: { name: string; code: string; stage: number }; me: { id: string; name: string; owner: boolean }; today: string; week: string;
+  kids: TeacherKid[]; pending: Quest[]; weekly: Record<string, Weekly>;
+  teachers: { id: string; name: string; loginId: string; owner: boolean }[]; battle: { id: string; state: BattleState } | null;
+};
+export type Codes = Record<string, { kid: string; parent: string }>;

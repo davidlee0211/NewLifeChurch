@@ -1,0 +1,18 @@
+import type { Equip } from "./rules";
+type Item = [name: string, price: number, ...rest: unknown[]];
+export const I: Record<"hat" | "body" | "wep" | "shd" | "cape" | "foot", Item[]>;
+export const HAIR: [string, unknown][];
+export const SKIN: string[];
+export const EYE: string[];
+export const HC: string[];
+export const AC: string[];
+export const AN: string[];
+export const BF: number[];
+export const BS: [name: string, svg: string, theme: number][];
+export function hero(e: Equip, cls?: string): string;
+export function comp(level: number): string;
+export function aura(level: number, crowd?: boolean | number): string;
+export function boss(i: number, mode?: string): string;
+export function scene(theme?: number): string;
+export function die(n: number, dark?: boolean | number): string;
+export function crop(e: Equip, view: string): string;

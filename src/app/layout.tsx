@@ -1,70 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/components/providers/AuthProvider";
-import { AuthGuard } from "@/components/providers/AuthGuard";
 
-const inter = Inter({ subsets: ["latin"] });
-
-export const viewport: Viewport = {
-  themeColor: "#4285F4",
-};
-
+export const viewport: Viewport = { themeColor: "#4a2f36", width: "device-width", initialScale: 1 };
 export const metadata: Metadata = {
   metadataBase: new URL("https://modoosunday.com"),
-  title: "모두의주일학교",
-  description: "모두의주일학교",
+  title: "빛의 왕국 원정대",
+  description: "말씀으로 자라는 주일학교 모험",
   manifest: "/manifest.json",
-  keywords: ["주일학교", "교회", "달란트", "출석", "QT"],
-  icons: {
-    icon: [
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-    ],
-    apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "모두의주일학교",
-  },
-  openGraph: {
-    type: "website",
-    locale: "ko_KR",
-    url: "https://modoosunday.com",
-    siteName: "모두의주일학교",
-    title: "모두의주일학교",
-    description: "모두의주일학교",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "모두의주일학교",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "모두의주일학교",
-    description: "모두의주일학교",
-    images: ["/og-image.png"],
-  },
-  };
+  icons: { icon: [{ url: "/favicon-16x16.png", sizes: "16x16" }, { url: "/favicon-32x32.png", sizes: "32x32" }], apple: "/apple-touch-icon.png" },
+  openGraph: { type: "website", locale: "ko_KR", url: "https://modoosunday.com", title: "빛의 왕국 원정대", description: "말씀으로 자라는 주일학교 모험" },
+};
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body className={inter.className}>
-        <AuthProvider>
-          <AuthGuard>{children}</AuthGuard>
-        </AuthProvider>
+      <head>
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" />
+      </head>
+      <body>
+        {children}
+        {/* 투구를 쓴 머리카락을 자르는 틀. 캐릭터 그림이 함께 쓴다. */}
+        <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true"><clipPath id="uh"><path d="M0 78H240V280H0z" /></clipPath></svg>
       </body>
     </html>
   );

@@ -1,5 +1,2 @@
-import { redirect } from "next/navigation";
-
-export default function Home() {
-  redirect("/login");
-}
+import Login from "@/components/Login";
+export default function Page() { return <Login />; }
