@@ -21,3 +21,9 @@ drop policy if exists "qt-submissions delete" on storage.objects;
 drop policy if exists "qt-topics insert" on storage.objects;
 drop policy if exists "qt-topics delete" on storage.objects;
 commit;
+
+-- 사진 목록 조회 규칙 삭제. 버킷이 공개라서 사진 주소로 보는 것은 그대로 된다.
+begin;
+drop policy if exists "qt-submissions select" on storage.objects;
+drop policy if exists "qt-topics select" on storage.objects;
+commit;
