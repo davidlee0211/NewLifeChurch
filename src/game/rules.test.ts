@@ -88,6 +88,13 @@ test("QT는 월요일부터 금요일까지, 요일마다 다르다", () => {
   assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map(() => ({ qt: "", ask: "" })) }), /하루 이상/);
   assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map((x) => ({ ...x, ask: "질문" })) }), /수요일/);
 });
+test("매일성경 자동: 빈 요일은 그날의 매일성경, 적은 요일은 적은 본문", () => {
+  const w = { ...R.DEFAULT_WEEKLY, auto: true, qts: ["", "나", "", "", ""].map((qt, i) => ({ qt, ask: i ? "" : "질문" })) };
+  R.checkWeekly(w);
+  assert.deepEqual(R.qtOn(w, "2026-12-28"), { qt: "", ask: "질문", su: "2026-12-28" });
+  assert.deepEqual(R.qtOn(w, "2026-12-29"), { qt: "나", ask: R.DEFAULT_ASK });
+  assert.equal(R.qtOn(w, "2027-01-02"), null);
+});
 test("장절을 소리 내어 읽기 좋게 바꾼다", () => {
   assert.equal(R.speakRef("사무엘상 17:45-47"), "사무엘상 17장 45절부터 47절");
   assert.equal(R.speakRef("시편 23:1"), "시편 23장 1절");

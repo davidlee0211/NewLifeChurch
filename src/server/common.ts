@@ -1,8 +1,9 @@
 import "server-only";
-import { JOBS, level, sundayOf, todayIn, type Job, type Weekly, DEFAULT_WEEKLY, SLOTS } from "@/game/rules";
+import { JOBS, level, sundayOf, todayIn, type Job, type Weekly, DEFAULT_WEEKLY, SLOTS, WEEKDAYS } from "@/game/rules";
 import type { Kid, Quest } from "@/game/types";
 import { db, Fail, must } from "./db";
 import type { Row } from "./session";
+import { suAllowed } from "./su";
 
 export type Input = Record<string, unknown>;
 export const str = (v: unknown, max: number, min = 0) => {
@@ -46,10 +47,14 @@ export async function kidsWhere(column: "id" | "guardian_id" | "church_id", valu
 }
 export const toQuest = (q: Row): Quest => ({ id: q.id, kidId: q.kid_id, kind: q.kind, day: q.day, week: q.week, ref: q.ref, body: q.body, status: q.status, cheer: q.cheer });
 
-/** 그 주의 말씀. 없으면 가장 최근 것, 그것도 없으면 예시. */
-export async function weeklyFor(churchId: string, week: string): Promise<Weekly> {
-  const rows = (await must(db().from("lk_weekly").select("data").eq("church_id", churchId).lte("week", week).order("week", { ascending: false }).limit(1))) as Row[];
-  return rows[0]?.data ?? DEFAULT_WEEKLY;
+/**
+ * 그 주의 말씀. 없으면 가장 최근 것, 그것도 없으면 예시.
+ * 매일성경을 자동으로 쓰는 교회는 그 주에 직접 저장한 QT만 남긴다 (지난주 QT가 이어지지 않게).
+ */
+export async function weeklyFor(church: Row, week: string): Promise<Weekly> {
+  const rows = (await must(db().from("lk_weekly").select("week, data").eq("church_id", church.id).lte("week", week).order("week", { ascending: false }).limit(1))) as Row[];
+  const data: Weekly = rows[0]?.data ?? DEFAULT_WEEKLY, auto = suAllowed(church) && data.auto !== false;
+  return { ...data, auto, qts: auto && rows[0]?.week !== week ? WEEKDAYS.map(() => ({ qt: "", ask: "" })) : data.qts };
 }
 
 export async function setJob(kid: Row, job: Job) { await must(db().from("lk_kids").update({ job }).eq("id", kid.id).select("id")); }

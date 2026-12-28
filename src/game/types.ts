@@ -5,7 +5,7 @@ export type Kid = {
   xp: number; gems: number; days: number;
 };
 export type Quest = { id: string; kidId: string; kind: "qt" | "verse"; day: string; week: string; ref: string; body: string; status: "wait" | "ok" | "again"; cheer: string };
-export type KidState = { church: string; stage: number; today: string; week: string; kid: Kid; quests: Quest[]; qt: Qt | null; verses: string };
+export type KidState = { church: string; stage: number; today: string; week: string; kid: Kid; quests: Quest[]; qt: (Qt & { su?: string }) | null; verses: string };
 export type ParentState = { church: string; kids: Kid[]; quests: Quest[] };
 export type TeacherKid = Kid & { att: boolean; teacherGuardian: boolean; siblings: string[] };
 export type TeacherState = {

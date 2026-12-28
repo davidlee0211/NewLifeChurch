@@ -5,7 +5,7 @@ import type { KidState } from "@/game/types";
 import { dates, int, jobOf, kidsWhere, lookOf, setJob, str, toQuest, weeklyFor, type Input } from "./common";
 import { db, Fail, must } from "./db";
 import type { Row } from "./session";
-import { suAllowed, suPage } from "./su";
+import { suImages, suRef } from "./su";
 
 type Ctx = { me: Row; church: Row };
 export async function state({ me, church }: Ctx): Promise<KidState> {
@@ -13,10 +13,10 @@ export async function state({ me, church }: Ctx): Promise<KidState> {
   const [ks, quests, w] = await Promise.all([
     kidsWhere("id", me.id),
     must(db().from("lk_quests").select("*").eq("kid_id", me.id).order("created_at", { ascending: false }).limit(30)) as Promise<Row[]>,
-    weeklyFor(church.id, week),
+    weeklyFor(church, week),
   ]);
   const qt = qtOn(w, today);
-  if (qt && !suAllowed(church)) delete qt.su;
+  if (qt?.su) qt.qt = (await suRef(qt.su)) || "오늘의 매일성경"; // 사이트가 멈춰도 QT는 할 수 있게
   return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, verses: w.verses };
 }
 const patch = (id: string, v: Row) => must(db().from("lk_kids").update(v).eq("id", id).select("id"));
@@ -29,19 +29,19 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
   look: async ({ me }, i) => { await patch(me.id, { look: lookOf(i.look) }); },
   qt: async ({ me, church }, i) => {
     const { today, week } = dates(church);
-    if (!qtOn(await weeklyFor(church.id, week), today)) throw new Fail("오늘은 QT가 없는 날이에요.");
+    if (!qtOn(await weeklyFor(church, week), today)) throw new Fail("오늘은 QT가 없는 날이에요.");
     const r = await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "qt", p_day: today, p_week: week, p_ref: "", p_body: str(i.text, 300, 1) }));
     if ((r as unknown) === "done") throw new Fail("오늘 QT는 이미 보냈어요.");
   },
   /** 오늘 QT의 어린이 매일성경 그림 주소 */
   su: async ({ church }, i) => {
-    const { today, week } = dates(church), qt = qtOn(await weeklyFor(church.id, week), today);
-    if (!qt?.su || !suAllowed(church)) throw new Fail("오늘은 볼 수 있는 큐티가 없어요.");
-    return { images: (await suPage(qt.su, i.grade === "high" ? "high" : "low")).images };
+    const { today, week } = dates(church), qt = qtOn(await weeklyFor(church, week), today);
+    if (!qt?.su) throw new Fail("오늘은 볼 수 있는 큐티가 없어요.");
+    return { images: await suImages(qt.su, i.grade === "high" ? "high" : "low") };
   },
   verse: async ({ me, church }, i) => {
     const { today, week } = dates(church), ref = str(i.ref, 100, 1);
-    if (!lines((await weeklyFor(church.id, week)).verses, 2).some((v) => v[0] === ref)) throw new Fail("이번 주 구절이 아니에요.");
+    if (!lines((await weeklyFor(church, week)).verses, 2).some((v) => v[0] === ref)) throw new Fail("이번 주 구절이 아니에요.");
     const r = (await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "verse", p_day: today, p_week: week, p_ref: ref, p_body: "" }))) as unknown;
     if (r === "done") throw new Fail("이미 보낸 구절이에요.");
     if (r === "full") throw new Fail("이번 주 암송은 세 절까지예요.");

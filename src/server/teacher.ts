@@ -4,7 +4,7 @@ import type { Codes, TeacherState } from "@/game/types";
 import { teacherFields } from "./auth";
 import { dates, int, jobOf, kidsWhere, review, setJob, startXp, str, toQuest, uuid, weeklyFor, type Input } from "./common";
 import { db, Fail, isDuplicate, must } from "./db";
-import { suAllowed, suPage } from "./su";
+import { suAllowed, suRef } from "./su";
 import { checkPassword, hashPassword, limit, newCode, signIn, type Row } from "./session";
 
 type Ctx = { me: Row; church: Row };
@@ -14,7 +14,7 @@ export async function state({ me, church }: Ctx): Promise<TeacherState> {
     kidsWhere("church_id", c),
     must(db().from("lk_attendance").select("kid_id").eq("church_id", c).eq("sunday", week)) as Promise<Row[]>,
     must(db().from("lk_quests").select("*, kid:lk_kids(teacher_guardian)").eq("church_id", c).eq("status", "wait").order("created_at").limit(500)) as Promise<Row[]>,
-    weeklyFor(c, week), weeklyFor(c, next),
+    weeklyFor(church, week), weeklyFor(church, next),
     must(db().from("lk_teachers").select("id, name, login_id, is_owner").eq("church_id", c).order("created_at")) as Promise<Row[]>,
     must(db().from("lk_battles").select("id, state").eq("church_id", c).eq("status", "active")) as Promise<Row[]>,
     must(db().from("lk_churches").select("stage").eq("id", c).single()) as Promise<Row>,
@@ -105,20 +105,16 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     const { week } = dates(church), at = i.week as string;
     if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 고칠 수 있어요.");
     const d = (i.data || {}) as Input;
-    const data: Weekly = { qts: WEEKDAYS.map((_, n) => { const x = (Array.isArray(d.qts) && d.qts[n]) || {}; const qt = str(x.qt, 100), ask = str(x.ask, 300);
-      return qt && typeof x.su === "string" && /^\d{4}-\d\d-\d\d$/.test(x.su) ? { qt, ask, su: x.su } : { qt, ask }; }), verses: str(d.verses, 3000), quiz: str(d.quiz, 12000), sref: str(d.sref, 100), shout: str(d.shout, 300) };
+    const data: Weekly = { auto: suAllowed(church) && d.auto !== false, qts: WEEKDAYS.map((_, n) => { const x = (Array.isArray(d.qts) && d.qts[n]) || {}; return { qt: str(x.qt, 100), ask: str(x.ask, 300) }; }), verses: str(d.verses, 3000), quiz: str(d.quiz, 12000), sref: str(d.sref, 100), shout: str(d.shout, 300) };
     try { checkWeekly(data); } catch (e) { throw new Fail((e as Error).message); }
     await must(db().from("lk_weekly").upsert({ church_id: church.id, week: at, data }).select("week"));
   },
-  /** 그 주 월~금의 매일성경 본문을 찾아 준다 (저장은 선생님이 확인한 뒤에) */
+  /** 그 주 월~금의 매일성경 본문 (미리 보기용) */
   suWeek: async ({ church }, i) => {
     const { week } = dates(church), at = i.week as string;
-    if (!suAllowed(church)) throw new Fail("이 교회는 매일성경을 불러올 수 없어요.", 403);
-    if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 불러올 수 있어요.");
-    const days = WEEKDAYS.map((_, n) => addDays(at, n - 6));
-    const pages = await Promise.all(days.map((d) => suPage(d, "low")));
-    if (!pages.some((p) => p.ref)) throw new Fail("그 주 본문이 아직 올라오지 않았어요.");
-    return { qts: pages.map((p, n) => (p.ref ? { qt: p.ref, ask: "", su: days[n] } : { qt: "", ask: "" })) };
+    if (!suAllowed(church)) throw new Fail("이 교회는 매일성경을 쓸 수 없어요.", 403);
+    if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 볼 수 있어요.");
+    return { refs: await Promise.all(WEEKDAYS.map((_, n) => suRef(addDays(at, n - 6)))) };
   },
   addTeacher: async (c, i) => {
     ownerOnly(c);
