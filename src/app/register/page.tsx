@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { post } from "@/components/ui";
+import { post, Submit } from "@/components/ui";
 
 const F: [string, string, string, string?][] = [
   ["churchName", "교회 이름", "예: 새생명교회"], ["church", "교회 코드 (영문과 숫자, 로그인할 때 써요)", "예: newlife"],
@@ -26,7 +26,7 @@ export default function Register() {
         {F.map(([k, label, ph, type]) => <div key={k}><label htmlFor={k}>{label}</label>
           <input id={k} required type={type || "text"} placeholder={ph} maxLength={type ? 100 : 40} autoCapitalize="none" autoComplete={type ? "new-password" : k === "loginId" ? "username" : "off"} value={v[k] || ""} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></div>)}
         <p className="err" role="alert" style={{ marginTop: 8 }}>{err}</p>
-        <button className="go" disabled={busy}>만들기</button>
+        <Submit busy={busy}>만들기</Submit>
       </form>
       <Link className="btn" href="/" style={{ width: "100%", marginTop: 12 }}>로그인으로 돌아가기</Link>
     </main></div>

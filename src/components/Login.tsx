@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import type { Equip } from "@/game/rules";
 import { Comp, Hz, Scene } from "./art";
-import { post } from "./ui";
+import { post, Submit } from "./ui";
 
 const E = (o: Partial<Equip>): Equip => ({ skin: 0, hair: 0, hc: 0, eye: 0, hat: 0, body: 0, wep: 0, shd: 0, cape: 0, foot: 0, ...o });
 const LINE = [E({ hat: 6, body: 4, wep: 6, shd: 3, cape: 1, foot: 2 }), E({ hair: 1, hc: 2, eye: 2, hat: 3, body: 1, cape: 2, wep: 7 }), E({ skin: 2, hair: 2, hc: 1, hat: 4, body: 2, wep: 5 })];
@@ -49,7 +49,7 @@ export default function Login({ code, asTeacher = false, made = false }: { code?
           <input id="b" required key={teacher ? "pw" : "code"} type={teacher ? "password" : "text"} inputMode={teacher ? undefined : "numeric"} maxLength={teacher ? 100 : 6} className={teacher ? "" : "code"} autoComplete={teacher ? "current-password" : "off"} value={b} onChange={(e) => setB(e.target.value)} />
           {!teacher && <p className="note" style={{ marginTop: 6 }}>부모님도 아이 이름을 적고, 부모 코드를 넣어 주세요.</p>}
           <p className="err" role="alert" style={{ marginTop: 8 }}>{err}</p>
-          <button className="go" disabled={busy}>들어가기</button>
+          <Submit busy={busy}>들어가기</Submit>
         </form>
         <div className="under">
           {/* 진짜 링크라서 화면이 다 준비되기 전에 눌러도 바뀐다 */}

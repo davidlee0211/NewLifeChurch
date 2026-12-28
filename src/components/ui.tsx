@@ -13,6 +13,13 @@ export async function post<T = Record<string, unknown>>(path: string, input: obj
   return json;
 }
 
+/** 폼 보내기 버튼. 화면이 준비되기 전에 누르면 적은 내용이 사라지므로 그때까지 막아 둔다. */
+export function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return <button className="go" disabled={!ready || busy}>{ready ? children : "준비하고 있어요"}</button>;
+}
+
 export type Act = <R = Record<string, unknown>>(action: string, input?: object) => Promise<R | null>;
 /** 역할별 데이터. act()는 성공하면 결과(없으면 {}), 실패하면 알림을 띄우고 null을 돌려준다. */
 export function useRole<S>(role: "kid" | "parent" | "teacher" | "super") {
