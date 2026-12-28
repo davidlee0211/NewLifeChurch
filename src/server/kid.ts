@@ -1,11 +1,11 @@
 import "server-only";
 import { I } from "@/game/art";
-import { COST, JOB, memoryDays, memoryRef, qtOn, SAMPLE_VERSES, SLOTS, type Job, type Slot } from "@/game/rules";
+import { COST, DEFAULT_ASK, isQtDay, JOB, memoryDays, memoryRef, SLOTS, type Job, type Slot } from "@/game/rules";
 import type { KidState, Memory } from "@/game/types";
 import { dates, int, jobOf, kidsWhere, lookOf, setJob, str, toQuest, type Input } from "./common";
 import { db, Fail, must } from "./db";
 import type { Row } from "./session";
-import { suAllowed, suImages, suRef } from "./su";
+import { suImages, suRef } from "./su";
 
 /** 사이트가 멈춰도 화면은 열리게, 못 찾은 것은 비워 둔다 */
 async function memoryOf(day: string): Promise<Memory> {
@@ -14,15 +14,14 @@ async function memoryOf(day: string): Promise<Memory> {
 }
 type Ctx = { me: Row; church: Row };
 export async function state({ me, church }: Ctx): Promise<KidState> {
-  const { today, week } = dates(church), auto = suAllowed(church);
+  const { today, week } = dates(church);
   const [ks, quests] = await Promise.all([
     kidsWhere("id", me.id),
     must(db().from("lk_quests").select("*").eq("kid_id", me.id).order("created_at", { ascending: false }).limit(30)) as Promise<Row[]>,
   ]);
-  const qt = qtOn(auto, today);
-  const [passage, memory] = await Promise.all([qt?.su ? suRef(qt.su) : "", Promise.all((auto ? memoryDays(week, today) : []).map(memoryOf))]);
-  if (qt?.su) qt.qt = passage || "오늘의 매일성경"; // 사이트가 멈춰도 QT는 할 수 있게
-  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, verses: auto ? [] : SAMPLE_VERSES, memory };
+  const memory = await Promise.all(memoryDays(week, today).map(memoryOf));
+  const qt = isQtDay(today) ? { qt: memory.find((m) => m.day === today)?.passage || "오늘의 매일성경", ask: DEFAULT_ASK } : null; // 사이트가 멈춰도 QT는 할 수 있게
+  return { church: church.name, stage: church.stage, today, week, kid: ks[0].kid, quests: quests.map(toQuest), qt, memory };
 }
 const patch = (id: string, v: Row) => must(db().from("lk_kids").update(v).eq("id", id).select("id"));
 const needJob = (me: Row) => { if (!me.job) throw new Fail("먼저 직업을 골라 주세요."); return me.job as Job; };
@@ -34,22 +33,22 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
   look: async ({ me }, i) => { await patch(me.id, { look: lookOf(i.look) }); },
   qt: async ({ me, church }, i) => {
     const { today, week } = dates(church);
-    if (!qtOn(suAllowed(church), today)) throw new Fail("오늘은 QT가 없는 날이에요.");
+    if (!isQtDay(today)) throw new Fail("오늘은 QT가 없는 날이에요.");
     const r = await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "qt", p_day: today, p_week: week, p_ref: "", p_body: str(i.text, 300, 1) }));
     if ((r as unknown) === "done") throw new Fail("오늘 QT는 이미 보냈어요.");
   },
   /** 이번 주 어린이 매일성경 그림 주소 (오늘까지) */
   su: async ({ church }, i) => {
     const { today, week } = dates(church), day = memoryDays(week, today).find((d) => d === i.day);
-    if (!day || !suAllowed(church)) throw new Fail("그날은 볼 수 있는 큐티가 없어요.");
+    if (!day) throw new Fail("그날은 볼 수 있는 큐티가 없어요.");
     return { images: await suImages(day) };
   },
   verse: async ({ me, church }, i) => {
     const { today, week } = dates(church), ref = str(i.ref, 100, 1);
-    const auto = suAllowed(church), day = auto ? memoryDays(week, today).find((d) => memoryRef(d) === ref) : undefined;
-    if (!day && (auto || !SAMPLE_VERSES.some((v) => v[0] === ref))) throw new Fail("이번 주 구절이 아니에요.");
-    const m = day && (await memoryOf(day)); // 부모님이 같은 문장을 보고 확인하도록 함께 저장
-    const r = (await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "verse", p_day: today, p_week: week, p_ref: ref, p_body: m ? `${m.passage}\n${m.image}` : "" }))) as unknown;
+    const day = memoryDays(week, today).find((d) => memoryRef(d) === ref);
+    if (!day) throw new Fail("이번 주 구절이 아니에요.");
+    const m = await memoryOf(day); // 부모님이 같은 문장을 보고 확인하도록 함께 저장
+    const r = (await must(db().rpc("lk_send_quest", { p_kid: me.id, p_kind: "verse", p_day: today, p_week: week, p_ref: ref, p_body: `${m.passage}\n${m.image}` }))) as unknown;
     if (r === "done") throw new Fail("이미 보낸 구절이에요.");
     if (r === "full") throw new Fail("이번 주 암송은 세 절까지예요.");
   },

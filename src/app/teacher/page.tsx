@@ -139,13 +139,13 @@ const short = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 function Word({ s, act }: P) {
   const [n, setN] = useState(0), [i, setI] = useState(() => { const x = weekdaysOf(s.week).indexOf(s.today); return x < 0 ? 4 : x; }), [seen, setSeen] = useState<Record<string, DayWord>>({});
   const days = weekdaysOf(addDays(s.week, n * 7)), day = days[i], d = seen[day];
-  useEffect(() => { if (!d) act<DayWord>("day", { day }).then((r) => setSeen((o) => ({ ...o, [day]: r ?? { qt: "", ask: "", images: [], verses: [] } }))); }, [act, day, d]);
-  return <><h2>날짜별 말씀</h2><p className="note">{s.church.su ? "월요일부터 금요일까지 성서유니온 어린이 매일성경이 저절로 나와요. 아이들도 그날 같은 내용을 봐요." : "이 교회에는 아직 매일성경이 연결되지 않아서 예시 말씀이 나와요."}</p>
+  useEffect(() => { if (!d) act<DayWord>("day", { day }).then((r) => setSeen((o) => ({ ...o, [day]: r ?? { qt: "", ask: "", images: [] } }))); }, [act, day, d]);
+  return <><h2>날짜별 말씀</h2><p className="note">월요일부터 금요일까지 성서유니온 어린이 매일성경이 저절로 나와요. 아이들도 그날 같은 내용을 봐요.</p>
     <div className="row" style={{ marginTop: 12 }}><button disabled={n <= -4} onClick={() => setN(n - 1)}>이전 주</button><b className="j" style={{ fontSize: 20 }}>{n ? `${short(days[0])} ~ ${short(days[4])}` : "이번 주"}</b><button disabled={n >= 4} onClick={() => setN(n + 1)}>다음 주</button>{n !== 0 && <button onClick={() => setN(0)}>이번 주로</button>}</div>
     <div className="days">{days.map((x, j) => <button key={x} aria-pressed={j === i} onClick={() => setI(j)}>{WEEKDAYS[j]}<small>{x === s.today ? "오늘" : short(x)}</small></button>)}</div>
     {!d ? <p role="status">불러오는 중이에요.</p> : <>
       <div className="card"><h3>QT</h3>{d.qt ? <p className="j" style={{ fontSize: 24 }}>{d.qt}</p> : <p>아직 올라오지 않았거나 성서유니온에 연결하지 못했어요. 잠시 뒤에 다시 봐 주세요.</p>}{d.ask && <p>아이에게 묻는 말: {d.ask}</p>}</div>
-      {(d.images[1] || d.verses.length > 0) && <div className="card"><h3>암송</h3>{d.images[1] && <Cut src={d.images[1]} />}{d.verses.map(([r, t]) => <p key={r}><b>{r}</b> {t}</p>)}</div>}
+      {d.images[1] && <div className="card"><h3>암송</h3><Cut src={d.images[1]} /></div>}
       {d.images.length > 0 && <div className="card"><h3>큐티 책</h3><div className="pages">{d.images.map((u, j) => (
         // eslint-disable-next-line @next/next/no-img-element
         <img key={u} className="book" src={u} alt={`어린이 매일성경 ${j + 1}쪽`} referrerPolicy="no-referrer" />))}</div><p className="note" style={{ marginTop: 8 }}>저작권: 한국성서유니온선교회</p></div>}

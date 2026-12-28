@@ -84,11 +84,9 @@ test("퀴즈 검사: 빈 것은 빼고 정답 위치를 맞춘다", () => {
   assert.throws(() => R.checkQuiz(x({ a: 1 })), /정답/);
   assert.throws(() => R.checkQuiz(x({ a: -1 })), /정답/);
 });
-test("QT는 월요일부터 금요일까지. 자동이면 그날의 매일성경", () => {
+test("QT는 월요일부터 금요일까지", () => {
   // 2026-12-28은 월요일
-  assert.deepEqual(R.qtOn(true, "2026-12-28"), { qt: "", ask: R.DEFAULT_ASK, su: "2026-12-28" });
-  assert.equal(R.qtOn(false, "2027-01-01")?.qt, "사무엘상 17:45-50");
-  assert.deepEqual(["2027-01-02", "2027-01-03"].map((d) => R.qtOn(true, d)), [null, null]);
+  assert.deepEqual(["2026-12-27", "2026-12-28", "2027-01-01", "2027-01-02"].map(R.isQtDay), [false, true, true, false]);
 });
 test("자동 암송은 이번 주 월요일부터 오늘까지", () => {
   assert.deepEqual(R.memoryDays("2027-01-03", "2026-12-30"), ["2026-12-28", "2026-12-29", "2026-12-30"]);

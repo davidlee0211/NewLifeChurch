@@ -100,27 +100,10 @@ export function rise(prev: BattleState) { const s = clone(prev), m = s.p[s.i]; m
 export function nextTurn(prev: BattleState) { const s = clone(prev); s.i++; if (s.i >= s.p.length) { s.i = 0; s.r++; } return s; }
 
 /* ---------- 말씀 ---------- */
-export type Qt = { qt: string; ask: string };
 export const WEEKDAYS = ["월", "화", "수", "목", "금"];
 export const DEFAULT_ASK = "오늘 말씀에서 마음에 남은 것은 무엇인가요?";
-/** 매일성경을 쓸 수 없는 교회에 보여주는 예시. 월요일부터 금요일까지 */
-const SAMPLE_QTS: Qt[] = [
-  { qt: "사무엘상 16:6-13", ask: "하나님은 사람의 무엇을 보신다고 하셨나요?" },
-  { qt: "사무엘상 17:1-11", ask: "골리앗을 본 이스라엘 사람들의 마음은 어땠을까요?" },
-  { qt: "사무엘상 17:32-37", ask: "다윗은 왜 골리앗을 무서워하지 않았을까요?" },
-  { qt: "사무엘상 17:38-40", ask: "다윗은 갑옷 대신 무엇을 들고 나갔나요?" },
-  { qt: "사무엘상 17:45-50", ask: "다윗이 골리앗 앞에서 용기를 낼 수 있었던 까닭은 무엇일까요?" },
-];
-export const SAMPLE_VERSES: [string, string][] = [
-  ["시편 23:1", "여호와는 나의 목자시니 내가 부족함이 없으리로다"],
-  ["빌립보서 4:13", "내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"],
-  ["데살로니가전서 5:16", "항상 기뻐하라"],
-];
-/** 그날의 QT. 주말이면 null. auto면 그 날짜의 매일성경(su)이고 qt는 서버가 채운다. */
-export function qtOn(auto: boolean, day: string): (Qt & { su?: string }) | null {
-  const x = SAMPLE_QTS[new Date(day + "T00:00:00Z").getUTCDay() - 1];
-  return !x ? null : auto ? { qt: "", ask: DEFAULT_ASK, su: day } : x;
-}
+/** QT는 월요일부터 금요일까지 있다 */
+export const isQtDay = (day: string) => { const n = new Date(day + "T00:00:00Z").getUTCDay(); return n > 0 && n < 6; };
 /** 그 주일 앞의 월요일부터 금요일까지 */
 export const weekdaysOf = (week: string) => WEEKDAYS.map((_, i) => addDays(week, i - 6));
 /** 이번 주에 외울 수 있는 큐티 날짜들 (월요일부터 오늘까지) */

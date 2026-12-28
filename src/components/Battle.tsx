@@ -33,7 +33,7 @@ export function Quiz({ stage, kids: given, quiz, busy, start, exit }: { stage: n
   }
   return <>{bar(`준비 퀴즈 ${i + 1} / ${qs.length}`)}<section className="quiz"><Scene t={BS[stage][2]} /><div className="qb">
     <div className="row" style={{ justifyContent: "space-between" }}><span className="pill" style={{ fontSize: 19 }} role="status">{done ? (done > 0 ? "정답이에요!" : "다음엔 할 수 있어요!") : x.length ? "괜찮아요! 한 번 더 상의해요" : `다 같이 상의하고, ${kids[i % kids.length].name} 친구가 눌러요`}</span>
-      <button style={{ fontSize: 22 }} onClick={() => say([q.q, ...q.o.map((o, j) => `${j + 1}번. ${o}`)], (n) => setRd(n - 1))}><Speaker />읽어주기</button></div>
+      <button style={{ fontSize: 22 }} onClick={() => say([q.q, ...q.o.map((o, j) => `${"일이삼사"[j]}번. ${o}`)], (n) => setRd(n - 1))}><Speaker />읽어주기</button></div>
     <h2>{q.q}</h2>
     <div className="ops">{q.o.map((o, j) => <button key={o} style={{ "--c": COLORS[j] } as React.CSSProperties} className={`${x.includes(j) ? "x" : ""} ${done && j === q.a ? "yes" : ""} ${rd === j ? "rd" : ""}`} disabled={x.includes(j) || !!done} onClick={() => answer(j)}><i className="no">{j + 1}</i>{emo(o) && <span className="e">{emo(o)}</span>}{plain(o)}</button>)}</div>
     <p className="note" id="vmsg" role="status" />

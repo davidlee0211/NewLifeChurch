@@ -1,4 +1,4 @@
-// 성서유니온 어린이 매일성경(저학년) 연결. 허락받은 교회만 쓴다 (환경변수 SU_CHURCHES에 교회 코드를 쉼표로, 모두 허용은 *).
+// 성서유니온 어린이 매일성경(저학년) 연결. 모든 교회가 함께 쓴다.
 // 그림은 저장하지 않고 성서유니온 서버의 주소만 알려준다.
 import "server-only";
 import { unstable_cache } from "next/cache";
@@ -7,10 +7,6 @@ import type { Row } from "./session";
 
 const SITE = "https://sum.su.or.kr:8888", BOOK = "QT4"; // QT4 = 저학년
 
-export function suAllowed(church: Row) {
-  const list = (process.env.SU_CHURCHES || "").toLowerCase().split(",").map((x) => x.trim());
-  return list.includes("*") || list.includes(church.code);
-}
 /** "마태복음(Matthew)", "2:13 - 2:23" → "마태복음 2:13-23" */
 function toRef(name: unknown, chapter: unknown) {
   const n = String(name || "").replace(/\(.*?\)/g, "").trim(), m = String(chapter || "").match(/^\s*(\d+):(\d+)\s*-\s*(\d+):(\d+)\s*$/);

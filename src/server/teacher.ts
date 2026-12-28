@@ -1,10 +1,10 @@
 import "server-only";
-import { addDays, checkQuiz, level, newBattle, qtOn, QUIZ_MAX, SAMPLE_VERSES, type BattleState, type Quiz } from "@/game/rules";
+import { addDays, checkQuiz, DEFAULT_ASK, isQtDay, level, newBattle, QUIZ_MAX, type BattleState, type Quiz } from "@/game/rules";
 import type { Codes, DayWord, TeacherState } from "@/game/types";
 import { teacherFields } from "./auth";
 import { dates, int, jobOf, kidsWhere, quizFor, review, setJob, startXp, str, toQuest, uuid, type Input } from "./common";
 import { db, Fail, isDuplicate, must } from "./db";
-import { suAllowed, suImages, suRef } from "./su";
+import { suImages, suRef } from "./su";
 import { checkPassword, hashPassword, limit, newCode, signIn, type Row } from "./session";
 
 type Ctx = { me: Row; church: Row };
@@ -21,7 +21,7 @@ export async function state({ me, church }: Ctx): Promise<TeacherState> {
   ]);
   const here = new Set(att.map((a) => a.kid_id));
   return {
-    church: { name: church.name, code: church.code, stage: ch.stage, su: suAllowed(church) }, me: { id: me.id, name: me.name, owner: me.is_owner }, today, week,
+    church: { name: church.name, code: church.code, stage: ch.stage }, me: { id: me.id, name: me.name, owner: me.is_owner }, today, week,
     kids: ks.map(({ row, kid }) => ({
       ...kid, att: here.has(kid.id),
       siblings: ks.filter((o) => o.row.guardian_id === row.guardian_id && o.kid.id !== kid.id).map((o) => o.kid.id),
@@ -111,11 +111,9 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
   /** 하루치 말씀 (앞뒤 4주) */
   day: async ({ church }, i): Promise<DayWord> => {
     const { week } = dates(church), day = typeof i.day === "string" && /^\d{4}-\d\d-\d\d$/.test(i.day) && i.day >= addDays(week, -34) && i.day <= addDays(week, 26) ? i.day : "";
-    const x = day && !Number.isNaN(Date.parse(day)) && qtOn(suAllowed(church), day);
-    if (!x) throw new Fail("볼 수 없는 날짜예요.");
-    if (!x.su) return { qt: x.qt, ask: x.ask, images: [], verses: SAMPLE_VERSES };
+    if (!day || Number.isNaN(Date.parse(day)) || !isQtDay(day)) throw new Fail("볼 수 없는 날짜예요.");
     const [qt, images] = await Promise.all([suRef(day), suImages(day).catch(() => [] as string[])]);
-    return { qt, ask: x.ask, images, verses: [] };
+    return { qt, ask: DEFAULT_ASK, images };
   },
   addTeacher: async (c, i) => {
     ownerOnly(c);

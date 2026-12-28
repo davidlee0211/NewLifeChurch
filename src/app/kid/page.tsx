@@ -86,7 +86,7 @@ function Quests({ s, act, busy }: P) {
   return <>
     {book && <Book day={book} act={act} close={() => setBook("")} />}
     <h2>오늘의 퀘스트</h2>
-    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p>{s.qt.su && <button style={{ marginTop: 10 }} onClick={() => setBook(s.qt!.su!)}>어린이 매일성경 펴기</button>}</> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
+    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p><button style={{ marginTop: 10 }} onClick={() => setBook(s.today)}>어린이 매일성경 펴기</button></> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
       {q && q.status !== "again" ? <><p style={{ margin: "10px 0", overflowWrap: "anywhere" }}>“{q.body}”</p><Mark q={q} /></> : s.qt && <>
         {q && <p style={{ marginTop: 8 }}><Mark q={q} /> {q.cheer}</p>}
         <label htmlFor="qt">한 줄로 적기</label><textarea id="qt" rows={3} maxLength={300} placeholder="어린 동생은 말한 것을 부모님이 적어 주세요" value={text} onChange={(e) => setText(e.target.value)} />
@@ -99,10 +99,6 @@ function Quests({ s, act, busy }: P) {
         {m.image ? <Cut src={m.image} /> : <p>큐티의 “세 번 읽기” 문장을 외워 보세요.</p>}
         <div className="row" style={{ marginTop: 10 }}><button onClick={() => setBook(m.day)}>큐티에서 빈칸 찾기</button>{d && <Mark q={d} />}
           {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref: m.ref })}>외웠어요, 보내기</button>}</div></div>); }).reverse()}
-    {s.verses.map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
-      <div className="card" key={ref}><h3>{ref}</h3><p className="j" style={{ fontSize: 22 }}>{body}</p>
-        <div className="row" style={{ marginTop: 10 }}><button onClick={() => read([body])}>들어 보기</button>{d && <Mark q={d} />}
-          {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref })}>외웠어요, 보내기</button>}</div></div>); })}
     {voice && <p className="note" id="vmsg" role="status" style={{ marginTop: 10 }} />}
   </>;
 }
