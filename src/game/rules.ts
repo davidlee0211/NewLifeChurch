@@ -48,8 +48,19 @@ export type BattleState = { b: number; l: number; hp: number; max: number; p: Fi
 export const skillPart = (f: Pick<Fighter, "job" | "sk">) => (f.job === "archer" ? 1.75 + f.sk * 0.25 : f.job === "knight" ? 0.3 : 0);
 export const fMax = (f: Fighter) => maxHp(f.job, f.lv);
 
+/**
+ * 단계마다 보통 팀(QT 3번, 암송 1번, 출석)이 갖췄을 만한 레벨과 기술. 보스 체력의 절반은 이 기준, 절반은 실제 팀에 맞춘다.
+ * 모두 팀에 맞추면 레벨을 올려도 이기기 쉬워지지 않는다.
+ */
+const usual = (stage: number) => ({ lv: 1 + 1.3 * stage, sk: Math.min(5, 2 + stage / 2) });
+/** 보스 한 방의 세기(체력 대비). 보통 팀 10명, 치유사 2명, 퀴즈 3개 정답이 절반쯤 이기도록 모의 전투로 맞춘 값 */
+export const BOSS_ATK = [0.158, 0.188, 0.187, 0.188, 0.186, 0.188, 0.19, 0.198, 0.205, 0.211];
+/** 사람이 많으면 한 바퀴에 더 자주 맞으므로 한 방을 줄인다 */
+export const crowd = (n: number) => (10 / n) ** 0.55;
+
 export function newBattle(stage: number, correct: number, fighters: Omit<Fighter, "hp">[]): BattleState {
-  const hp = Math.round(fighters.reduce((s, f) => s + baseAtk(f.job, f.lv) * (1 + skillPart(f)), 0) * 0.68 * (2.8 + stage * 0.05));
+  const u = usual(stage), power = (lv: number, sk: number, job: Job) => baseAtk(job, lv) * (1 + skillPart({ job, sk }));
+  const hp = Math.round(fighters.reduce((s, f) => s + (power(f.lv, f.sk, f.job) + power(u.lv, u.sk, f.job)) / 2, 0) * 0.68 * (2.8 + stage * 0.05));
   return { b: stage, l: Math.max(1, Math.min(5, correct)), hp, max: hp, p: fighters.map((f) => ({ ...f, hp: maxHp(f.job, f.lv) })), i: 0, r: 1, sh: 0 };
 }
 const clone = (s: BattleState): BattleState => ({ ...s, p: s.p.map((f) => ({ ...f })) });
@@ -83,7 +94,7 @@ export function castSkill(prev: BattleState, ult: boolean) {
 /** 보스의 공격: 서 있는 모두가 맞는다. 방어력 1마다 2% 감소. */
 export function bossHit(prev: BattleState) {
   const s = clone(prev), n = s.p.length, shield = s.sh;
-  const f = Math.min(0.34, 2.2 / n) * (0.85 + s.b * 0.05) * (s.hp <= s.max / 2 ? 1.2 : 1);
+  const f = BOSS_ATK[s.b] * crowd(n) * (s.hp <= s.max / 2 ? 1.2 : 1);
   const d0 = (s.p.reduce((t, m) => t + fMax(m), 0) / n) * f * (1 - shield);
   const hits: [number, number][] = [];
   s.p.forEach((m, i) => {
@@ -93,11 +104,16 @@ export function bossHit(prev: BattleState) {
     hits.push([i, h]);
   });
   s.sh = 0;
-  return { s, hits, shielded: shield > 0, allDown: s.p.every((m) => m.hp <= 0) };
+  return { s, hits, shielded: shield > 0, allDown: allDown(s) };
 }
-export function reviveAll(prev: BattleState) { const s = clone(prev); s.p.forEach((m) => (m.hp = Math.round(fMax(m) * 0.5))); return s; }
-export function rise(prev: BattleState) { const s = clone(prev), m = s.p[s.i]; m.hp = Math.round(fMax(m) * 0.6); return s; }
-export function nextTurn(prev: BattleState) { const s = clone(prev); s.i++; if (s.i >= s.p.length) { s.i = 0; s.r++; } return s; }
+/** 모두 쓰러지면 진다 */
+export const allDown = (s: BattleState) => s.p.every((m) => m.hp <= 0);
+/** 다음 차례. 쓰러진 친구는 건너뛴다 (치유사의 기술로만 일어난다) */
+export function nextTurn(prev: BattleState) {
+  const s = clone(prev);
+  do { s.i++; if (s.i >= s.p.length) { s.i = 0; s.r++; } } while (s.p[s.i].hp <= 0 && !allDown(s));
+  return s;
+}
 
 /* ---------- 말씀 ---------- */
 export const WEEKDAYS = ["월", "화", "수", "목", "금"];

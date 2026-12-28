@@ -17,8 +17,8 @@ test("장비 능력치", () => {
 });
 test("보스 체력과 오라", () => {
   const b = team();
-  // 기사 14*1.3 + 궁수 18*3 + 치유사 12 = 84.2 → *0.68*2.8
-  assert.equal(b.max, Math.round(84.2 * 0.68 * 2.8));
+  // 실제 팀(기술 1): 기사 14*1.3 + 궁수 18*3 + 치유사 12 = 84.2, 1단계 기준(기술 2): 18.2 + 18*3.25 + 12 = 88.7 → 평균 86.45
+  assert.equal(b.max, Math.round(86.45 * 0.68 * 2.8));
   assert.equal(b.l, 5);
   assert.equal(R.newBattle(0, 0, [f("knight")]).l, 1);
 });
@@ -41,28 +41,36 @@ test("쓰러진 아이는 맞지 않고, 모두 쓰러지면 알려준다", () =
   const r = R.bossHit(b);
   assert.equal(r.hits.length, 2);
   assert.equal(r.allDown, true);
-  assert.ok(R.reviveAll(r.s).p.every((m: { hp: number }) => m.hp > 0));
 });
 test("차례는 한 바퀴 돌면 라운드가 오른다", () => {
   let s = team(); for (let i = 0; i < 3; i++) s = R.nextTurn(s);
   assert.deepEqual([s.i, s.r], [0, 2]);
 });
-test("모든 단계와 인원에서 전투가 적당한 길이로 끝난다", () => {
-  for (const n of [1, 3, 8, 15]) for (const stage of [0, 9]) {
-    let rounds = 0; const N = 200;
+test("쓰러진 아이는 건너뛰고, 치유사의 기술로만 일어난다", () => {
+  const b = team(); b.p[1].hp = 0; b.i = 0;
+  assert.equal(R.nextTurn(b).i, 2);
+  b.i = b.p.findIndex((m) => m.job === "healer");
+  assert.ok(R.castSkill(b, false).s.p[1].hp > 0);
+});
+test("보통 팀은 절반쯤 이기고, 레벨을 올리면 더 잘 이긴다", () => {
+  const rate = (n: number, stage: number, lv: number, sk: number) => {
+    let win = 0, turns = 0; const N = 1500;
     for (let g = 0; g < N; g++) {
-      let s = R.newBattle(stage, 3, Array.from({ length: n }, (_, i) => f(R.JOBS[i % 3], { id: String(i) })));
-      for (let t = 0; t < 5000 && s.hp > 0; t++) {
-        if (s.p[s.i].hp <= 0) s = R.rise(s);
+      let s = R.newBattle(stage, 3, Array.from({ length: n }, (_, i) => f(i % 5 === 2 ? "healer" : i % 2 ? "knight" : "archer", { id: String(i), lv, sk })));
+      while (s.hp > 0 && !R.allDown(s)) {
         const a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
-        if (a >= b) { s = R.basicHit(s).s; if (s.hp > 0) s = R.castSkill(s, a === 6).s; }
-        else { const h = R.bossHit(s); s = h.allDown ? R.reviveAll(h.s) : h.s; }
-        if (s.hp > 0) s = R.nextTurn(s);
+        if (a >= b) { s = R.basicHit(s).s; if (s.hp > 0) s = R.castSkill(s, a === 6 && lv > 2).s; }
+        else s = R.bossHit(s).s;
+        turns++;
+        if (s.hp > 0 && !R.allDown(s)) s = R.nextTurn(s);
       }
-      assert.equal(s.hp, 0); rounds += s.r;
+      if (s.hp <= 0) win++;
     }
-    assert.ok(rounds / N > 1 && rounds / N < 9, `${n}명 ${stage}단계 평균 ${rounds / N}라운드`);
-  }
+    assert.ok(turns / N / n < 6, "너무 길다");
+    return win / N;
+  };
+  for (const n of [10, 15, 20]) for (const [stage, lv, sk] of [[0, 1, 2], [4, 7, 4]]) { const w = rate(n, stage, lv, sk); assert.ok(w > 0.38 && w < 0.62, `${n}명 ${stage + 1}단계 승률 ${w}`); }
+  assert.ok(rate(10, 4, 15, 5) > rate(10, 4, 3, 2) + 0.1);
 });
 test("날짜: 주일은 그날, 월요일은 다가오는 주일", () => {
   assert.equal(R.sundayOf("2026-12-27"), "2026-12-27");

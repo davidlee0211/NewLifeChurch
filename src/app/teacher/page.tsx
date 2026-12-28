@@ -16,15 +16,16 @@ const label = (s: TeacherState, k: TeacherKid) => { const same = s.kids.filter((
 export default function TeacherPage() {
   const { state: s, act, busy, toast, say: tell } = useRole<TeacherState>("teacher");
   const [tab, setTab] = useState<"boss" | "att" | "kids" | "word" | "quiz" | "more">("boss");
-  const [view, setView] = useState<null | "fight" | { stage: number; kids: TeacherKid[] }>(null), [won, setWon] = useState<null | Won>(null);
+  const [again, setAgain] = useState(0), [view, setView] = useState<null | "fight" | { stage: number; kids: TeacherKid[] }>(null), [won, setWon] = useState<null | Won>(null);
   const [draft, setDraft] = useState<Record<string, Q[]>>({}); // 저장하지 않은 퀴즈. 다른 탭에 다녀와도 남게 여기에 둔다
   if (!s) return <Loading toast={toast} />;
   const id = s.battle?.id;
   if (view === "fight" && s.battle) {
     const b = s.battle.state;
-    return <div id="app"><Fight key={id} initial={b} leave={() => { act("state"); setView(null); }}
+    return <div id="app"><Fight key={`${id}-${again}`} initial={b} leave={() => { act("state"); setView(null); }}
       save={async (x: BattleState) => { await act("battleSave", { id, state: { hp: x.hp, i: x.i, r: x.r, sh: x.sh, p: x.p.map((f) => f.hp) } }); }}
       end={async () => { if (await act("battleEnd", { id })) setView(null); }}
+      retry={async () => { const r = await act("battleRetry", { id }); if (r) { beep([262, 330, 392, 523]); setAgain((n) => n + 1); } return r; }}
       win={async () => {
         const r = await act<{ gain: number; first: boolean }>("battleWin", { id });
         if (!r) return false;

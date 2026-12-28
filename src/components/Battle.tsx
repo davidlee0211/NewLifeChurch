@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AN, BF, BS, die } from "@/game/art";
 import { box, pop, skillFx } from "@/game/fx";
-import { basicHit, bossHit, fMax, JOB, nextTurn, reviveAll, rise, castSkill, type BattleState, type Quiz as Q } from "@/game/rules";
+import { basicHit, bossHit, allDown, castSkill, fMax, JOB, nextTurn, type BattleState, type Quiz as Q } from "@/game/rules";
 import { beep, emo, hush, plain, say } from "@/game/sound";
 import type { TeacherKid } from "@/game/types";
 import { Art, Boss, Hz, Scene } from "./art";
@@ -46,7 +46,7 @@ const d6 = () => 1 + Math.floor(Math.random() * 6);
 const $ = (i: string) => document.getElementById(i);
 class Left extends Error {} // 전투 화면을 떠나면 진행 중이던 연출을 멈춘다
 
-export function Fight({ initial, save, win, leave, end }: { initial: BattleState; save: (s: BattleState) => Promise<unknown>; win: () => Promise<boolean>; leave: () => void; end: () => void }) {
+export function Fight({ initial, save, win, leave, end, retry }: { initial: BattleState; save: (s: BattleState) => Promise<unknown>; win: () => Promise<boolean>; leave: () => void; end: () => void; retry: () => Promise<unknown> }) {
   const [B, setB] = useState(initial), [line, setLine] = useState(""), [busy, setBusy] = useState(false), [ask, setAsk] = useState(false), [paying, setPaying] = useState(false);
   const [pose, setPose] = useState<Record<number, string>>({}), [boss, setBoss] = useState({ m: "", n: 0 }), [dice, setDice] = useState<Dice | null>(null);
   const hist = useRef<BattleState[]>([]), gone = useRef(false), queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -55,7 +55,7 @@ export function Fight({ initial, save, win, leave, end }: { initial: BattleState
   /** 저장은 순서대로 보낸다. 늦게 도착한 옛 상태가 새 상태를 덮지 않게 */
   const store = useCallback((s: BattleState) => { queue.current = queue.current.then(() => save(s)); }, [save]);
   const hitAnim = (m: string) => setBoss((o) => ({ m, n: o.n + 1 }));
-  const f = B.p[B.i], k = JOB[f.job], n = B.p.length, per = n < 4 ? n : n === 4 ? 2 : n < 7 ? 3 : n < 13 ? 4 : 5, dark = BS[B.b][2] === 3;
+  const f = B.p[B.i], k = JOB[f.job], n = B.p.length, per = n < 4 ? n : n === 4 ? 2 : n < 7 ? 3 : n < 13 ? 4 : 5, dark = BS[B.b][2] === 3, lost = !busy && B.hp > 0 && allDown(B);
 
   async function run(job: () => Promise<void>) {
     if (busy) return;
@@ -93,12 +93,12 @@ export function Fight({ initial, save, win, leave, end }: { initial: BattleState
     beep(won ? [523, 659, 784, 1047] : [247, 196, 165], won ? "triangle" : "sawtooth");
     await wait(1000); setDice(null);
     if (!won) { // 졌을 때: 서 있는 모두가 피해
-      const h = bossHit(B); setB(h.s); hitAnim("go"); setPose(Object.fromEntries(h.hits.map(([i]) => [i, "hurt"])));
-      setLine(`${BS[B.b][0]}의 공격! 모두가 맞았어요.${h.shielded ? " 방패가 막아 줬어요!" : ""}`); beep([165, 110], "sawtooth");
+      const h = bossHit(B), fell = h.hits.some(([i]) => h.s.p[i].hp <= 0); setB(h.s); hitAnim("go"); setPose(Object.fromEntries(h.hits.map(([i]) => [i, "hurt"])));
+      setLine(`${BS[B.b][0]}의 공격! 모두가 맞았어요.${h.shielded ? " 방패가 막아 줬어요!" : ""}${fell && !h.allDown && h.s.p.some((m) => m.job === "healer" && m.hp > 0) ? " 쓰러진 친구는 치유사가 일으킬 수 있어요!" : ""}`); beep([165, 110], "sawtooth");
       h.hits.forEach(([i, d]) => { const m = box($("m" + i)!, $("ar")!); pop(m.x, m.y - (n > 6 ? 8 : 20), d, n > 6 ? "sm" : ""); });
       await wait(1500);
       if (!h.allDown) return finish(h.s);
-      const up = reviveAll(h.s); setB(up); setPose({}); setLine("모두 쓰러졌지만, 손을 잡고 다시 일어섰어요!"); await wait(1900); return finish(up);
+      setPose({}); store(h.s); beep([330, 262, 220, 175]); return setBusy(false); // 모두 쓰러지면 아래의 다시 도전 창이 뜬다
     }
     const ult = a === 6 && f.lv > 2; // 이겼을 때: 공격하고 이어서 기술
     setLine(`${f.name}, 공격!`); setPose({ [me]: "atk" }); beep([330, 220], "square"); await wait(380);
@@ -112,7 +112,6 @@ export function Fight({ initial, save, win, leave, end }: { initial: BattleState
     if (!two.s.hp) return down(two.s);
     await wait(1100); finish(two.s);
   });
-  const stand = () => run(async () => { const s = rise(B); setB(s); setLine(`${f.name}, 다시 일어섰어요!`); setPose({ [B.i]: "joy" }); beep([392, 523, 659]); await wait(1300); setLine(""); setPose({}); store(s); setBusy(false); });
   const undo = () => { const s = hist.current.pop(); if (!s || busy) return; setLine(""); setB(s); store(s); };
   const die6 = useMemo(() => die(6), []);
 
@@ -131,8 +130,9 @@ export function Fight({ initial, save, win, leave, end }: { initial: BattleState
       </div>
       <div className="cmd"><div><p>{B.r}라운드, {AN[B.l - 1]} 오라 {B.l}단계{B.sh ? ", 방패 켜짐" : ""}</p><h2>{k.n} {f.name}의 차례</h2><div className="row" style={{ marginTop: 6 }}><button style={{ fontSize: 16 }} disabled={busy || !hist.current.length} onClick={undo}>되돌리기</button><button style={{ fontSize: 16 }} disabled={busy} onClick={() => setAsk(true)}>그만하기</button></div></div>
         <div id="acts">{B.hp <= 0 ? <button className="go roll" disabled={busy || paying} onClick={claim}><span>보상 받기</span></button>
-          : f.hp <= 0 ? <button className="go roll" disabled={busy} onClick={stand}><span>다시 일어서기<small>일어난 다음 바로 주사위를 굴릴 수 있어요</small></span></button>
-          : <button className="go roll" disabled={busy} onClick={roll}><Art html={die6} /><span>주사위 굴리기<small>이기거나 비기면 공격 + {k.s} {f.sk}단계{f.lv > 2 ? ", 6으로 이기면 필살기!" : ""}</small></span></button>}</div></div>
+          : <button className="go roll" disabled={busy || lost} onClick={roll}><Art html={die6} /><span>주사위 굴리기<small>이기거나 비기면 공격 + {k.s} {f.sk}단계{f.lv > 2 ? ", 6으로 이기면 필살기!" : ""}</small></span></button>}</div></div>
+      {lost && <Modal><h2>아쉬워요! 모두 쓰러졌어요</h2><p className="big">다시 도전해 볼까요?</p><p>보스 체력이 {Math.ceil((100 * B.hp) / B.max)}% 남았어요. 몇 번이든 다시 할 수 있고, 이기면 보상은 똑같아요.</p>
+        <div className="row" style={{ marginTop: 14 }}><button className="go" style={{ fontSize: 24 }} disabled={paying} onClick={async () => { setPaying(true); await queue.current; if (!(await retry())) setPaying(false); }}>다시 도전</button><button disabled={paying} onClick={end}>오늘은 그만하기</button></div></Modal>}
       {ask && <Modal onClose={() => setAsk(false)}><h2>보스전을 멈출까요?</h2><p>그냥 나가면 다음에 이 자리부터 이어서 할 수 있어요.</p><div className="row" style={{ marginTop: 14 }}><button className="go" onClick={() => setAsk(false)}>계속하기</button><button onClick={() => { queue.current.then(leave); }}>나갔다가 이어 하기</button><button onClick={end}>끝내고 지우기</button></div></Modal>}
     </section>
   );

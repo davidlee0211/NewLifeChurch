@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, checkQuiz, DEFAULT_ASK, isQtDay, level, newBattle, QUIZ_MAX, type BattleState, type Quiz } from "@/game/rules";
+import { addDays, allDown, checkQuiz, DEFAULT_ASK, isQtDay, level, newBattle, QUIZ_MAX, type BattleState, type Quiz } from "@/game/rules";
 import type { Codes, DayWord, TeacherState } from "@/game/types";
 import { teacherFields } from "./auth";
 import { dates, int, jobOf, kidsWhere, quizFor, review, setJob, startXp, str, toQuest, uuid, type Input } from "./common";
@@ -54,6 +54,16 @@ const battleOf = async ({ church }: Ctx, id: unknown) => {
   if (!data) throw new Fail("이미 끝난 보스전이에요.", 409);
   return data as Row & { state: BattleState };
 };
+/** 지금의 레벨, 기술, 장비로 새 전투를 만든다 */
+async function lineUp(church: Row, b: number, correct: number, ids: string[]) {
+  const all = new Map((await kidsWhere("church_id", church.id)).map((k) => [k.kid.id, k.kid]));
+  const ks = Array.from(new Set(ids)).map((id) => all.get(id)).filter((k) => k !== undefined);
+  if (!ks.length || ks.length !== ids.length) throw new Fail("함께할 친구를 다시 골라 주세요.");
+  return newBattle(b, correct, ks.map((k) => {
+    if (!k.job) throw new Fail(`${k.name} 친구의 직업을 먼저 골라 주세요.`);
+    return { id: k.id, name: k.name, job: k.job, lv: level(k.xp), sk: k.skills[k.job], e: k.e };
+  }));
+}
 const ownerOnly = ({ me }: Ctx) => { if (!me.is_owner) throw new Fail("교회를 만든 선생님만 할 수 있어요.", 403); };
 
 export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
@@ -137,15 +147,9 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
   battleStart: async ({ church }, i) => {
     const b = int(i.stage, 0, Math.min(9, church.stage)), correct = int(i.correct, 0, 5);
     const ids = Array.isArray(i.kids) ? i.kids.map(uuid) : [];
-    const all = new Map((await kidsWhere("church_id", church.id)).map((k) => [k.kid.id, k.kid]));
-    const ks = Array.from(new Set(ids)).map((id) => all.get(id)).filter((k) => k !== undefined);
-    if (!ks.length || ks.length !== ids.length) throw new Fail("함께할 친구를 다시 골라 주세요.");
-    const fighters = ks.map((k) => {
-      if (!k.job) throw new Fail(`${k.name} 친구의 직업을 먼저 골라 주세요.`);
-      return { id: k.id, name: k.name, job: k.job, lv: level(k.xp), sk: k.skills[k.job], e: k.e };
-    });
+    const state = await lineUp(church, b, correct, ids);
     await db().from("lk_battles").update({ status: "ended" }).eq("church_id", church.id).eq("status", "active");
-    await must(db().from("lk_battles").insert({ church_id: church.id, stage: b, kid_ids: ks.map((k) => k.id), state: newBattle(b, correct, fighters) }).select("id"));
+    await must(db().from("lk_battles").insert({ church_id: church.id, stage: b, kid_ids: state.p.map((f) => f.id), state }).select("id"));
   },
   /** 진행 상황만 받는다. 참가자와 단계는 서버에 저장된 것을 그대로 쓴다. */
   battleSave: async (c, i) => {
@@ -155,6 +159,13 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
       ...s, hp: int(n.hp, 0, s.max), i: int(n.i, 0, s.p.length - 1), r: int(n.r, 1, 9999), sh: Math.max(0, Math.min(0.9, Number(n.sh) || 0)),
       p: s.p.map((f, j) => ({ ...f, hp: int(p[j], 0, 1000) })),
     };
+    await must(db().from("lk_battles").update({ state }).eq("id", b.id).eq("status", "active").select("id"));
+  },
+  /** 진 다음 같은 친구들, 같은 오라로 처음부터 다시 */
+  battleRetry: async (c, i) => {
+    const b = await battleOf(c, i.id), s = b.state;
+    if (s.hp <= 0 || !allDown(s)) throw new Fail("아직 끝나지 않은 보스전이에요.");
+    const state = await lineUp(c.church, s.b, s.l, s.p.map((f) => f.id));
     await must(db().from("lk_battles").update({ state }).eq("id", b.id).eq("status", "active").select("id"));
   },
   battleEnd: async (c, i) => { const b = await battleOf(c, i.id); await must(db().from("lk_battles").update({ status: "ended" }).eq("id", b.id).select("id")); },
