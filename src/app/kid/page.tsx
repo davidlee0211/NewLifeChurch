@@ -4,7 +4,7 @@ import { Boss, Comp, Crop, Hero, Hz, Scene } from "@/components/art";
 import { Bar, JobPick, Loading, Modal, starter, Stats, Tabs, useRole, type Act } from "@/components/ui";
 import { EYE, HAIR, HC, I, SKIN } from "@/game/art";
 import { skillFx } from "@/game/fx";
-import { companion, COST, daysLeft, GAIN, itemStat, JOB, level, lines, type Equip, type Job, type Look, type Slot } from "@/game/rules";
+import { companion, COST, daysLeft, GAIN, itemStat, JOB, level, lines, speakRef, type Equip, type Job, type Look, type Slot } from "@/game/rules";
 import { beep, say } from "@/game/sound";
 import type { Kid, KidState, Quest } from "@/game/types";
 
@@ -75,15 +75,15 @@ function Quests({ s, act, busy }: P) {
   const read = (p: string[]) => { setVoice(true); setTimeout(() => say(p), 0); };
   return <>
     <h2>오늘의 퀘스트</h2>
-    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3><p><b>{s.weekly.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.weekly.ask}</p>
-      {q && q.status !== "again" ? <><p style={{ margin: "10px 0", overflowWrap: "anywhere" }}>“{q.body}”</p><Mark q={q} /></> : <>
+    <div className="card"><h3>QT, 빛의 조각 {GAIN.qt}개</h3>{s.qt ? <><p><b>{s.qt.qt}</b> 말씀을 읽고 생각해 보세요.</p><p>{s.qt.ask}</p></> : !q && <p>오늘은 QT를 쉬는 날이에요. 암송에 도전해 볼까요?</p>}
+      {q && q.status !== "again" ? <><p style={{ margin: "10px 0", overflowWrap: "anywhere" }}>“{q.body}”</p><Mark q={q} /></> : s.qt && <>
         {q && <p style={{ marginTop: 8 }}><Mark q={q} /> {q.cheer}</p>}
         <label htmlFor="qt">한 줄로 적기</label><textarea id="qt" rows={3} maxLength={300} placeholder="어린 동생은 말한 것을 부모님이 적어 주세요" value={text} onChange={(e) => setText(e.target.value)} />
         <div className="row" style={{ marginTop: 10 }}><button className="go" disabled={busy || !text.trim()} onClick={() => send("qt", { text })}>빛 친구에게 보내기</button>
-          <button onClick={() => read([s.weekly.qt.replace(":", "장 ").replace("-", "절부터 ") + "절", s.weekly.ask])}>읽어주기</button></div></>}
+          <button onClick={() => read([speakRef(s.qt!.qt), s.qt!.ask])}>읽어주기</button></div></>}
     </div>
     <h2 style={{ marginTop: 24 }}>이번 주 암송</h2><p className="note">한 절에 빛의 조각 {GAIN.verse}개, 일주일에 세 절까지 보낼 수 있어요.</p>
-    {lines(s.weekly.verses, 2).map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
+    {lines(s.verses, 2).map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
       <div className="card" key={ref}><h3>{ref}</h3><p className="j" style={{ fontSize: 22 }}>{body}</p>
         <div className="row" style={{ marginTop: 10 }}><button onClick={() => read([body])}>들어 보기</button>{d && <Mark q={d} />}
           {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref })}>외웠어요, 보내기</button>}</div></div>); })}

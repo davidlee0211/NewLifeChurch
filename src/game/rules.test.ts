@@ -78,3 +78,19 @@ test("말씀과 문제 검사", () => {
   assert.throws(() => R.checkWeekly({ ...R.DEFAULT_WEEKLY, quiz: "문제 | 답 | 오답" }), /5문제/);
   assert.throws(() => R.checkWeekly({ ...R.DEFAULT_WEEKLY, verses: "시편 1:1" }), /1번째 줄/);
 });
+test("QT는 월요일부터 금요일까지, 요일마다 다르다", () => {
+  const w = { ...R.DEFAULT_WEEKLY, qts: ["가", "나", "", "라", "마"].map((qt) => ({ qt, ask: "" })) };
+  // 2026-12-28은 월요일
+  assert.deepEqual(["28", "29", "30", "31"].map((d) => R.qtOn(w, "2026-12-" + d)?.qt), ["가", "나", undefined, "라"]);
+  assert.deepEqual(["01", "02", "03", "04"].map((d) => R.qtOn(w, "2027-01-" + d)?.qt), ["마", undefined, undefined, "가"]);
+  assert.equal(R.qtOn(w, "2026-12-28")?.ask, R.DEFAULT_ASK);
+  R.checkWeekly(w);
+  assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map(() => ({ qt: "", ask: "" })) }), /하루 이상/);
+  assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map((x) => ({ ...x, ask: "질문" })) }), /수요일/);
+});
+test("장절을 소리 내어 읽기 좋게 바꾼다", () => {
+  assert.equal(R.speakRef("사무엘상 17:45-47"), "사무엘상 17장 45절부터 47절");
+  assert.equal(R.speakRef("시편 23:1"), "시편 23장 1절");
+  assert.equal(R.speakRef("야고보서 4:13-5:6"), "야고보서 4장 13절부터 5장 6절");
+  assert.equal(R.speakRef("창세기38장1~30절"), "창세기38장1절부터 30절");
+});

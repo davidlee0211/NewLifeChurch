@@ -5,7 +5,7 @@ import { Boss, Hero, Scene } from "@/components/art";
 import { Fight, Quiz } from "@/components/Battle";
 import { Bar, JobPick, Loading, Modal, ReviewCard, starter, Stats, Tabs, useRole, type Act } from "@/components/ui";
 import { BS } from "@/game/art";
-import { addDays, checkWeekly, GAIN, JOB, level, md, nameKey, type BattleState, type Job, type Weekly } from "@/game/rules";
+import { addDays, checkWeekly, GAIN, JOB, level, md, nameKey, WEEKDAYS, DEFAULT_ASK, type BattleState, type Job, type Weekly } from "@/game/rules";
 import { beep } from "@/game/sound";
 import type { Codes, TeacherKid, TeacherState } from "@/game/types";
 
@@ -140,12 +140,17 @@ function KidModal({ s, k, act, busy, tell, codes, print, close }: P & { k: Teach
 
 function Word({ s, act, busy, tell }: P) {
   const next = addDays(s.week, 7), [week, setWeek] = useState(s.week);
-  return <><h2>말씀과 문제</h2><div className="chips"><button aria-pressed={week === s.week} onClick={() => setWeek(s.week)}>이번 주 ({md(s.week)} 주일)</button><button aria-pressed={week === next} onClick={() => setWeek(next)}>다음 주 ({md(next)} 주일)</button></div><WordForm key={week} data={s.weekly[week] ?? s.weekly[s.week]} busy={busy} save={async (data) => { if (await act("weekly", { week, data })) tell("저장했어요."); }} /></>;
+  return <><h2>말씀과 문제</h2><div className="chips"><button aria-pressed={week === s.week} onClick={() => setWeek(s.week)}>이번 주 ({md(s.week)} 주일)</button><button aria-pressed={week === next} onClick={() => setWeek(next)}>다음 주 ({md(next)} 주일)</button></div><WordForm key={week} week={week} data={s.weekly[week] ?? s.weekly[s.week]} busy={busy} save={async (data) => { if (await act("weekly", { week, data })) tell("저장했어요."); }} /></>;
 }
-function WordForm({ data, busy, save }: { data: Weekly; busy: boolean; save: (w: Weekly) => void }) {
+function WordForm({ week, data, busy, save }: { week: string; data: Weekly; busy: boolean; save: (w: Weekly) => void }) {
   const [v, setV] = useState(data), [err, setErr] = useState("");
-  const t = (k: keyof Weekly, l: string, rows = 0) => <><label htmlFor={k}>{l}</label>{rows ? <textarea id={k} rows={rows} spellCheck={false} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <input id={k} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</>;
-  return <div className="card">{t("qt", "QT 본문")}{t("ask", "QT 질문")}{t("verses", "암송 구절, 한 줄에 하나씩: 장절 | 구절", 4)}{t("sref", "마지막에 외칠 말씀의 장절")}{t("shout", "마지막에 외칠 말씀")}{t("quiz", "보스전 퀴즈, 한 줄에 하나씩: 문제 | 정답 | 오답 | 오답 | 오답", 9)}
+  const day = (i: number, x: Partial<Weekly["qts"][number]>) => setV({ ...v, qts: v.qts.map((q, n) => (n === i ? { ...q, ...x } : q)) });
+  const t = (k: Exclude<keyof Weekly, "qts">, l: string, rows = 0) => <><label htmlFor={k}>{l}</label>{rows ? <textarea id={k} rows={rows} spellCheck={false} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /> : <input id={k} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />}</>;
+  return <div className="card"><h3>QT (월요일부터 금요일까지)</h3><p className="note">본문을 비워 두면 그날은 QT가 없어요. 질문을 비워 두면 “{DEFAULT_ASK}”가 나와요.</p>
+    {v.qts.map((q, i) => <div className="qtday" key={i}><b>{WEEKDAYS[i]} <small>{md(addDays(week, i - 6))}</small></b>
+      <input aria-label={`${WEEKDAYS[i]}요일 QT 본문`} placeholder="본문 (예: 요한복음 3:16-17)" maxLength={100} value={q.qt} onChange={(e) => day(i, { qt: e.target.value })} />
+      <input aria-label={`${WEEKDAYS[i]}요일 QT 질문`} placeholder="질문 (안 적어도 돼요)" maxLength={300} value={q.ask} onChange={(e) => day(i, { ask: e.target.value })} /></div>)}
+    <h3 style={{ marginTop: 22 }}>암송과 보스전</h3>{t("verses", "암송 구절, 한 줄에 하나씩: 장절 | 구절", 4)}{t("sref", "마지막에 외칠 말씀의 장절")}{t("shout", "마지막에 외칠 말씀")}{t("quiz", "보스전 퀴즈, 한 줄에 하나씩: 문제 | 정답 | 오답 | 오답 | 오답", 9)}
     <p className="note">5문제 이상 넣어 주세요. 보기 앞에 그림 이모지를 붙이면 크게 보여요. 새로 저장하지 않으면 지난주 내용이 그대로 이어져요.</p><p className="err" role="alert">{err}</p>
     <button className="go" disabled={busy} style={{ marginTop: 10 }} onClick={() => { setErr(""); try { checkWeekly(v); save(v); } catch (e) { setErr((e as Error).message); } }}>저장</button></div>;
 }

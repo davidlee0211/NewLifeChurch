@@ -1,5 +1,5 @@
 import "server-only";
-import { addDays, checkWeekly, level, newBattle, type BattleState, type Weekly } from "@/game/rules";
+import { WEEKDAYS, addDays, checkWeekly, level, newBattle, type BattleState, type Weekly } from "@/game/rules";
 import type { Codes, TeacherState } from "@/game/types";
 import { teacherFields } from "./auth";
 import { dates, int, jobOf, kidsWhere, review, setJob, startXp, str, toQuest, uuid, weeklyFor, type Input } from "./common";
@@ -104,7 +104,7 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     const { week } = dates(church), at = i.week as string;
     if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 고칠 수 있어요.");
     const d = (i.data || {}) as Input;
-    const data: Weekly = { qt: str(d.qt, 100), ask: str(d.ask, 300), verses: str(d.verses, 3000), quiz: str(d.quiz, 12000), sref: str(d.sref, 100), shout: str(d.shout, 300) };
+    const data: Weekly = { qts: WEEKDAYS.map((_, n) => { const x = (Array.isArray(d.qts) && d.qts[n]) || {}; return { qt: str(x.qt, 100), ask: str(x.ask, 300) }; }), verses: str(d.verses, 3000), quiz: str(d.quiz, 12000), sref: str(d.sref, 100), shout: str(d.shout, 300) };
     try { checkWeekly(data); } catch (e) { throw new Fail((e as Error).message); }
     await must(db().from("lk_weekly").upsert({ church_id: church.id, week: at, data }).select("week"));
   },

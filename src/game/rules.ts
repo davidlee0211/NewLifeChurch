@@ -100,7 +100,9 @@ export function rise(prev: BattleState) { const s = clone(prev), m = s.p[s.i]; m
 export function nextTurn(prev: BattleState) { const s = clone(prev); s.i++; if (s.i >= s.p.length) { s.i = 0; s.r++; } return s; }
 
 /* ---------- 말씀과 문제 ---------- */
-export type Weekly = { qt: string; ask: string; verses: string; quiz: string; sref: string; shout: string };
+/** qts는 월요일부터 금요일까지 다섯 칸. 본문이 비어 있으면 그날은 QT가 없다. */
+export type Qt = { qt: string; ask: string };
+export type Weekly = { qts: Qt[]; verses: string; quiz: string; sref: string; shout: string };
 export function lines(text: string, min: number): string[][] {
   return text.split("\n").filter((l) => l.trim()).map((l, i) => {
     const p = l.split("|").map((x) => x.trim()).filter(Boolean);
@@ -108,9 +110,19 @@ export function lines(text: string, min: number): string[][] {
     return p;
   });
 }
+export const WEEKDAYS = ["월", "화", "수", "목", "금"];
+export const DEFAULT_ASK = "오늘 말씀에서 마음에 남은 것은 무엇인가요?";
+/** 그날의 QT. 주말이거나 본문이 없으면 null */
+export function qtOn(w: Weekly, day: string): Qt | null {
+  const x = w.qts[new Date(day + "T00:00:00Z").getUTCDay() - 1];
+  return x?.qt ? { qt: x.qt, ask: x.ask || DEFAULT_ASK } : null;
+}
+/** 소리 내어 읽을 때: 사무엘상 17:45-47 → 사무엘상 17장 45절부터 47절 */
+export const speakRef = (r: string) => r.replace(/(\d+):(\d+)/g, "$1장 $2절").replace(/절?\s*[-~–]\s*/g, "절부터 ").replace(/(\d)$/, "$1절");
 /** 잘못되면 이유를 담아 throw */
 export function checkWeekly(w: Weekly) {
-  if (!w.qt || !w.ask) throw new Error("QT 본문과 질문을 적어 주세요.");
+  if (!w.qts.some((x) => x.qt)) throw new Error("QT 본문을 하루 이상 적어 주세요.");
+  w.qts.forEach((x, i) => { if (x.ask && !x.qt) throw new Error(`${WEEKDAYS[i]}요일 QT는 질문만 있어요. 본문도 적어 주세요.`); });
   const v = lines(w.verses, 2);
   if (!v.length) throw new Error("암송 구절을 한 절 이상 적어 주세요.");
   if (new Set(v.map((x) => x[0])).size !== v.length) throw new Error("암송 구절의 장절이 서로 달라야 해요.");
@@ -120,8 +132,13 @@ export function checkWeekly(w: Weekly) {
   if (!w.shout) throw new Error("마지막에 외칠 말씀을 적어 주세요.");
 }
 export const DEFAULT_WEEKLY: Weekly = {
-  qt: "사무엘상 17:45-47",
-  ask: "다윗이 골리앗 앞에서 용기를 낼 수 있었던 까닭은 무엇일까요?",
+  qts: [
+    { qt: "사무엘상 16:6-13", ask: "하나님은 사람의 무엇을 보신다고 하셨나요?" },
+    { qt: "사무엘상 17:1-11", ask: "골리앗을 본 이스라엘 사람들의 마음은 어땠을까요?" },
+    { qt: "사무엘상 17:32-37", ask: "다윗은 왜 골리앗을 무서워하지 않았을까요?" },
+    { qt: "사무엘상 17:38-40", ask: "다윗은 갑옷 대신 무엇을 들고 나갔나요?" },
+    { qt: "사무엘상 17:45-50", ask: "다윗이 골리앗 앞에서 용기를 낼 수 있었던 까닭은 무엇일까요?" },
+  ],
   verses: `시편 23:1 | 여호와는 나의 목자시니 내가 부족함이 없으리로다
 빌립보서 4:13 | 내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라
 데살로니가전서 5:16 | 항상 기뻐하라`,
