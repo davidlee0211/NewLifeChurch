@@ -45,9 +45,9 @@ export default function Login({ code }: { code?: string }) {
           <p className="err" role="alert" style={{ marginTop: 8 }}>{err}</p>
           <button className="go" disabled={busy}>들어가기</button>
         </form>
-        <div className="row" style={{ justifyContent: "center", marginTop: 10 }}>
-          <button className="link" onClick={() => { setTeacher(!teacher); setErr(""); setA(""); setB(""); }}>{teacher ? "아이와 부모님 로그인" : "선생님 로그인"}</button>
-          <Link href="/register">새 교회 만들기</Link>
+        <div className="under">
+          <button onClick={() => { setTeacher(!teacher); setErr(""); setA(""); setB(""); }}>{teacher ? "아이·부모님 로그인" : "선생님 로그인"}</button>
+          <Link className="btn" href="/register">새 교회 만들기</Link>
         </div>
       </main>
     </div>

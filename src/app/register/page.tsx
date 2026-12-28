@@ -28,7 +28,7 @@ export default function Register() {
         <p className="err" role="alert" style={{ marginTop: 8 }}>{err}</p>
         <button className="go" disabled={busy}>만들기</button>
       </form>
-      <p style={{ textAlign: "center", marginTop: 14 }}><Link href="/">로그인으로 돌아가기</Link></p>
+      <Link className="btn" href="/" style={{ width: "100%", marginTop: 12 }}>로그인으로 돌아가기</Link>
     </main></div>
   );
 }
