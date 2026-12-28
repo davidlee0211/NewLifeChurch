@@ -67,10 +67,9 @@ export async function register(i: Input, ip: string) {
   catch (e) { if (isDuplicate(e)) throw new Fail("이미 쓰고 있는 교회 코드예요."); throw e; }
   try {
     const hash = await hashPassword(t.password);
-    const row: Row = await must(db().from("lk_teachers").insert({ church_id: church.id, name: t.name, login_id: t.loginId, password_hash: hash, is_owner: true }).select("id").single());
-    signIn("teacher", row.id, hash);
+    await must(db().from("lk_teachers").insert({ church_id: church.id, name: t.name, login_id: t.loginId, password_hash: hash, is_owner: true }).select("id").single());
   } catch (e) { await db().from("lk_churches").delete().eq("id", church.id); throw e; }
-  return { to: "/teacher" };
+  return { to: "/?teacher=1&made=1" }; // 방금 정한 아이디로 직접 로그인해 보게 한다
 }
 
 export async function loginSuper(i: Input, ip: string) {

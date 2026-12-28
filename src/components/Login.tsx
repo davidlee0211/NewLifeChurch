@@ -9,7 +9,7 @@ const E = (o: Partial<Equip>): Equip => ({ skin: 0, hair: 0, hc: 0, eye: 0, hat:
 const LINE = [E({ hat: 6, body: 4, wep: 6, shd: 3, cape: 1, foot: 2 }), E({ hair: 1, hc: 2, eye: 2, hat: 3, body: 1, cape: 2, wep: 7 }), E({ skin: 2, hair: 2, hc: 1, hat: 4, body: 2, wep: 5 })];
 type Left = { kid?: string; parent?: boolean; teacher?: string };
 
-export default function Login({ code, asTeacher = false }: { code?: string; asTeacher?: boolean }) {
+export default function Login({ code, asTeacher = false, made = false }: { code?: string; asTeacher?: boolean; made?: boolean }) {
   const [teacher, setTeacher] = useState(asTeacher), [church, setChurch] = useState(code || ""), [a, setA] = useState(""), [b, setB] = useState("");
   const [err, setErr] = useState(""), [busy, setBusy] = useState(false), [left, setLeft] = useState<Left>({});
   useEffect(() => {
@@ -42,6 +42,7 @@ export default function Login({ code, asTeacher = false }: { code?: string; asTe
         </div>}
         <form className="card" onSubmit={submit}>
           <h2>{teacher ? "선생님 로그인" : "모험을 시작해요"}</h2>
+          {made && teacher && <p role="status" className="made">교회가 만들어졌어요! 방금 정한 아이디와 비밀번호로 로그인해 주세요.</p>}
           <label htmlFor="church">교회 코드</label><input id="church" required maxLength={20} autoCapitalize="none" autoComplete="off" value={church} onChange={(e) => setChurch(e.target.value)} />
           <label htmlFor="a">{teacher ? "아이디" : "아이 이름"}</label><input id="a" required maxLength={20} autoCapitalize="none" autoComplete={teacher ? "username" : "off"} value={a} onChange={(e) => setA(e.target.value)} />
           <label htmlFor="b">{teacher ? "비밀번호" : "코드"}</label>
