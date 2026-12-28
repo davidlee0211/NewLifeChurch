@@ -34,10 +34,10 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     if ((r as unknown) === "done") throw new Fail("오늘 QT는 이미 보냈어요.");
   },
   /** 오늘 QT의 어린이 매일성경 그림 주소 */
-  su: async ({ church }, i) => {
+  su: async ({ church }) => {
     const { today, week } = dates(church), qt = qtOn(await weeklyFor(church, week), today);
     if (!qt?.su) throw new Fail("오늘은 볼 수 있는 큐티가 없어요.");
-    return { images: await suImages(qt.su, i.grade === "high" ? "high" : "low") };
+    return { images: await suImages(qt.su) };
   },
   verse: async ({ me, church }, i) => {
     const { today, week } = dates(church), ref = str(i.ref, 100, 1);

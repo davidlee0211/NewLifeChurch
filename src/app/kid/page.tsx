@@ -68,17 +68,11 @@ function Room({ s, k, act, busy, tell }: P) {
 }
 
 const Mark = ({ q }: { q: Quest }) => q.status === "wait" ? <span className="pill">빛 친구가 보고 있어요</span> : q.status === "ok" ? <span className="pill ok">승인받았어요</span> : <span className="pill again">같이 다시 해보자</span>;
-/** 성서유니온 어린이 매일성경. 고른 학년은 이 기기에 기억한다. */
+/** 성서유니온 어린이 매일성경 (저학년) */
 function Book({ act, close }: { act: Act; close: () => void }) {
-  const [grade, setGrade] = useState(() => { try { return localStorage.getItem("grade") === "high" ? "high" : "low"; } catch { return "low"; } }), [img, setImg] = useState<string[] | null>(null);
-  useEffect(() => {
-    let on = true; setImg(null);
-    try { localStorage.setItem("grade", grade); } catch {}
-    act<{ images?: string[] }>("su", { grade }).then((r) => { if (on) setImg(r?.images ?? []); });
-    return () => { on = false; };
-  }, [grade, act]);
+  const [img, setImg] = useState<string[] | null>(null);
+  useEffect(() => { let on = true; act<{ images?: string[] }>("su").then((r) => { if (on) setImg(r?.images ?? []); }); return () => { on = false; }; }, [act]);
   return <Modal onClose={close}><div className="row" style={{ justifyContent: "space-between" }}><h2>어린이 매일성경</h2><button onClick={close}>닫기</button></div>
-    <div className="chips"><button aria-pressed={grade === "low"} onClick={() => setGrade("low")}>저학년</button><button aria-pressed={grade === "high"} onClick={() => setGrade("high")}>고학년</button></div>
     {!img ? <p role="status">불러오는 중이에요.</p> : !img.length ? <p>아직 큐티가 올라오지 않았어요. 성경책으로 읽어 볼까요?</p>
       // eslint-disable-next-line @next/next/no-img-element
       : img.map((u, i) => <img key={u} className="book" src={u} alt={`어린이 매일성경 ${i + 1}쪽`} referrerPolicy="no-referrer" />)}
