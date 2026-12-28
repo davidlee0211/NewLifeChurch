@@ -4,7 +4,7 @@ import { Boss, Comp, Crop, Hero, Hz, Scene } from "@/components/art";
 import { Bar, Cut, JobPick, Loading, Modal, starter, Stats, Tabs, useRole, type Act } from "@/components/ui";
 import { EYE, HAIR, HC, I, SKIN } from "@/game/art";
 import { skillFx } from "@/game/fx";
-import { companion, COST, daysLeft, GAIN, itemStat, JOB, level, lines, speakRef, type Equip, type Job, type Look, type Slot } from "@/game/rules";
+import { companion, COST, daysLeft, GAIN, itemStat, JOB, level, speakRef, type Equip, type Job, type Look, type Slot } from "@/game/rules";
 import { beep, say } from "@/game/sound";
 import type { Kid, KidState, Quest } from "@/game/types";
 
@@ -99,7 +99,7 @@ function Quests({ s, act, busy }: P) {
         {m.image ? <Cut src={m.image} /> : <p>큐티의 “세 번 읽기” 문장을 외워 보세요.</p>}
         <div className="row" style={{ marginTop: 10 }}><button onClick={() => setBook(m.day)}>큐티에서 빈칸 찾기</button>{d && <Mark q={d} />}
           {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref: m.ref })}>외웠어요, 보내기</button>}</div></div>); }).reverse()}
-    {lines(s.verses, 2).map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
+    {s.verses.map(([ref, body]) => { const d = w.find((x) => x.ref === ref); return (
       <div className="card" key={ref}><h3>{ref}</h3><p className="j" style={{ fontSize: 22 }}>{body}</p>
         <div className="row" style={{ marginTop: 10 }}><button onClick={() => read([body])}>들어 보기</button>{d && <Mark q={d} />}
           {(!d || d.status === "again") && <button className="go" disabled={busy || full} onClick={() => send("verse", { ref })}>외웠어요, 보내기</button>}</div></div>); })}

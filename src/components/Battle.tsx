@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AN, BF, BS, die } from "@/game/art";
 import { box, pop, skillFx } from "@/game/fx";
-import { basicHit, bossHit, fMax, JOB, lines, nextTurn, reviveAll, rise, castSkill, type BattleState, type Weekly } from "@/game/rules";
+import { basicHit, bossHit, fMax, JOB, nextTurn, reviveAll, rise, castSkill, type BattleState, type Quiz as Q } from "@/game/rules";
 import { beep, emo, hush, plain, say } from "@/game/sound";
 import type { TeacherKid } from "@/game/types";
 import { Art, Boss, Hz, Scene } from "./art";
@@ -18,9 +18,9 @@ function Party({ kids, a, now = -1, cls = "" }: { kids: TeacherKid[]; a: number;
   return <div className="party" style={{ "--w": w, maxWidth: "min(100%,calc(var(--w)*6 + 90px))" } as React.CSSProperties}>{kids.map((k, i) => <div key={k.id} className={"m" + (i === now ? " now" : "")}><Hz e={k.e} cls={cls} a={a} crowd={kids.length > 6} /><b>{k.name}</b></div>)}</div>;
 }
 
-export function Quiz({ stage, kids: given, weekly, busy, start, exit }: { stage: number; kids: TeacherKid[]; weekly: Weekly; busy: boolean; start: (correct: number) => void; exit: () => void }) {
+export function Quiz({ stage, kids: given, quiz, busy, start, exit }: { stage: number; kids: TeacherKid[]; quiz: Q[]; busy: boolean; start: (correct: number) => void; exit: () => void }) {
   // 시작할 때 한 번만 섞는다 (화면 데이터가 새로 와도 문제가 바뀌지 않게)
-  const [{ kids, qs }] = useState(() => ({ kids: shuffle(given), qs: shuffle(lines(weekly.quiz, 3)).slice(0, 5).map((l) => ({ t: l[0], a: l[1], o: shuffle(l.slice(1, 5)) })) }));
+  const [{ kids, qs }] = useState(() => ({ kids: shuffle(given), qs: shuffle(quiz).slice(0, 5) }));
   const [i, setI] = useState(0), [ok, setOk] = useState(0), [x, setX] = useState<number[]>([]), [done, setDone] = useState(0), [rd, setRd] = useState(-1);
   useEffect(() => hush, []);
   const q = qs[i], l = ok || i || done ? Math.max(1, ok) : 0;
@@ -28,14 +28,14 @@ export function Quiz({ stage, kids: given, weekly, busy, start, exit }: { stage:
   if (!q) return <>{bar("준비 완료!")}<section className="quiz"><Scene t={BS[stage][2]} /><div className="qb" style={{ textAlign: "center" }}><h2>{qs.length}문제 중 {ok}개를 맞혔어요!</h2><p className="big" style={{ margin: "4px 0" }}>{l}단계 {AN[l - 1]} 오라</p><p>공격과 회복이 {Math.round(BF[l] * 100)}% 강해져요.</p>
     <button className="go" disabled={busy} style={{ marginTop: 14, fontSize: 26, minHeight: 62, paddingInline: 34 }} onClick={() => start(ok)}>보스전 시작</button></div><Party kids={kids} a={l} cls="joy" /></section></>;
   function answer(n: number) {
-    if (q.o[n] === q.a) { setOk(ok + 1); setDone(1); beep([523, 659, 784, 1047]); }
+    if (n === q.a) { setOk(ok + 1); setDone(1); beep([523, 659, 784, 1047]); }
     else { setX([...x, n]); if (x.length) setDone(-1); beep([220, 175], "sawtooth"); }
   }
   return <>{bar(`준비 퀴즈 ${i + 1} / ${qs.length}`)}<section className="quiz"><Scene t={BS[stage][2]} /><div className="qb">
     <div className="row" style={{ justifyContent: "space-between" }}><span className="pill" style={{ fontSize: 19 }} role="status">{done ? (done > 0 ? "정답이에요!" : "다음엔 할 수 있어요!") : x.length ? "괜찮아요! 한 번 더 상의해요" : `다 같이 상의하고, ${kids[i % kids.length].name} 친구가 눌러요`}</span>
-      <button style={{ fontSize: 22 }} onClick={() => say([q.t, ...q.o.map((o, j) => `${j + 1}번. ${o}`)], (n) => setRd(n - 1))}><Speaker />읽어주기</button></div>
-    <h2>{q.t}</h2>
-    <div className="ops">{q.o.map((o, j) => <button key={o} style={{ "--c": COLORS[j] } as React.CSSProperties} className={`${x.includes(j) ? "x" : ""} ${done && o === q.a ? "yes" : ""} ${rd === j ? "rd" : ""}`} disabled={x.includes(j) || !!done} onClick={() => answer(j)}>{emo(o) && <span className="e">{emo(o)}</span>}{plain(o)}</button>)}</div>
+      <button style={{ fontSize: 22 }} onClick={() => say([q.q, ...q.o.map((o, j) => `${j + 1}번. ${o}`)], (n) => setRd(n - 1))}><Speaker />읽어주기</button></div>
+    <h2>{q.q}</h2>
+    <div className="ops">{q.o.map((o, j) => <button key={o} style={{ "--c": COLORS[j] } as React.CSSProperties} className={`${x.includes(j) ? "x" : ""} ${done && j === q.a ? "yes" : ""} ${rd === j ? "rd" : ""}`} disabled={x.includes(j) || !!done} onClick={() => answer(j)}><i className="no">{j + 1}</i>{emo(o) && <span className="e">{emo(o)}</span>}{plain(o)}</button>)}</div>
     <p className="note" id="vmsg" role="status" />
     {done !== 0 && <div className="row" style={{ marginTop: 12 }}><button className="go" onClick={() => { hush(); setRd(-1); if (i === qs.length - 1) beep([523, 659, 784, 1047, 1319]); setI(i + 1); setX([]); setDone(0); }}>{i < qs.length - 1 ? "다음 문제" : "버프 확인하기"}</button></div>}
   </div><Party kids={kids} a={l} now={done ? -1 : i % kids.length} cls={done > 0 ? "joy" : ""} /></section></>;
@@ -46,8 +46,8 @@ const d6 = () => 1 + Math.floor(Math.random() * 6);
 const $ = (i: string) => document.getElementById(i);
 class Left extends Error {} // 전투 화면을 떠나면 진행 중이던 연출을 멈춘다
 
-export function Fight({ initial, weekly, save, win, leave, end }: { initial: BattleState; weekly: Weekly; save: (s: BattleState) => Promise<unknown>; win: () => Promise<boolean>; leave: () => void; end: () => void }) {
-  const [B, setB] = useState(initial), [line, setLine] = useState(""), [busy, setBusy] = useState(false), [ask, setAsk] = useState(false), [shout, setShout] = useState(initial.hp <= 0), [paying, setPaying] = useState(false);
+export function Fight({ initial, save, win, leave, end }: { initial: BattleState; save: (s: BattleState) => Promise<unknown>; win: () => Promise<boolean>; leave: () => void; end: () => void }) {
+  const [B, setB] = useState(initial), [line, setLine] = useState(""), [busy, setBusy] = useState(false), [ask, setAsk] = useState(false), [paying, setPaying] = useState(false);
   const [pose, setPose] = useState<Record<number, string>>({}), [boss, setBoss] = useState({ m: "", n: 0 }), [dice, setDice] = useState<Dice | null>(null);
   const hist = useRef<BattleState[]>([]), gone = useRef(false), queue = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => { gone.current = false; return () => { gone.current = true; hush(); }; }, []);
@@ -68,7 +68,18 @@ export function Fight({ initial, weekly, save, win, leave, end }: { initial: Bat
     if (!dmg) return;
     hitAnim("hit"); const b = box($("bs")!, $("ar")!); pop(b.x, b.y - 30, dmg); beep([196, 130], "sawtooth");
   }
-  const down = async (s: BattleState) => { store(s); await wait(1000); setBusy(false); setShout(true); };
+  /** 보스가 쓰러지면 바로 보상을 받는다. 인터넷이 끊겼으면 '보상 받기' 단추로 다시 한다. */
+  const claiming = useRef(false);
+  const claim = async () => {
+    if (claiming.current) return;
+    claiming.current = true; setPaying(true);
+    await queue.current;
+    if (!(await win())) { claiming.current = false; setPaying(false); setBusy(false); }
+  };
+  const down = async (s: BattleState) => { store(s); await wait(1400); await claim(); };
+  // 쓰러뜨린 다음 나갔다가 이어서 들어온 경우
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initial.hp <= 0) claim(); }, []);
 
   const roll = () => run(async () => {
     const a = d6(), b = d6(), won = a >= b, me = B.i;
@@ -119,10 +130,10 @@ export function Fight({ initial, weekly, save, win, leave, end }: { initial: Bat
           <div><div className={`die ${dice.stopB ? (dice.win ? "" : "top") : "spin"}`}><Art html={die(dice.b, true)} /></div><b>{BS[B.b][0]}</b></div><p role="status" className={dice.win ? "w" : "l"}>{dice.msg}</p></div></div>}
       </div>
       <div className="cmd"><div><p>{B.r}라운드, {AN[B.l - 1]} 오라 {B.l}단계{B.sh ? ", 방패 켜짐" : ""}</p><h2>{k.n} {f.name}의 차례</h2><div className="row" style={{ marginTop: 6 }}><button style={{ fontSize: 16 }} disabled={busy || !hist.current.length} onClick={undo}>되돌리기</button><button style={{ fontSize: 16 }} disabled={busy} onClick={() => setAsk(true)}>그만하기</button></div></div>
-        <div id="acts">{f.hp <= 0 ? <button className="go roll" disabled={busy} onClick={stand}><span>다시 일어서기<small>일어난 다음 바로 주사위를 굴릴 수 있어요</small></span></button>
-          : <button className="go roll" disabled={busy || B.hp <= 0} onClick={roll}><Art html={die6} /><span>주사위 굴리기<small>이기거나 비기면 공격 + {k.s} {f.sk}단계{f.lv > 2 ? ", 6으로 이기면 필살기!" : ""}</small></span></button>}</div></div>
+        <div id="acts">{B.hp <= 0 ? <button className="go roll" disabled={busy || paying} onClick={claim}><span>보상 받기</span></button>
+          : f.hp <= 0 ? <button className="go roll" disabled={busy} onClick={stand}><span>다시 일어서기<small>일어난 다음 바로 주사위를 굴릴 수 있어요</small></span></button>
+          : <button className="go roll" disabled={busy} onClick={roll}><Art html={die6} /><span>주사위 굴리기<small>이기거나 비기면 공격 + {k.s} {f.sk}단계{f.lv > 2 ? ", 6으로 이기면 필살기!" : ""}</small></span></button>}</div></div>
       {ask && <Modal onClose={() => setAsk(false)}><h2>보스전을 멈출까요?</h2><p>그냥 나가면 다음에 이 자리부터 이어서 할 수 있어요.</p><div className="row" style={{ marginTop: 14 }}><button className="go" onClick={() => setAsk(false)}>계속하기</button><button onClick={() => { queue.current.then(leave); }}>나갔다가 이어 하기</button><button onClick={end}>끝내고 지우기</button></div></Modal>}
-      {shout && <Modal><h2>마지막 일격! 다 함께 외쳐요</h2><p>{weekly.sref}</p><p className="big">{weekly.shout}</p><p className="note" id="vmsg" role="status" /><div className="row"><button className="go" style={{ fontSize: 24 }} disabled={paying} onClick={async () => { hush(); setPaying(true); await queue.current; if (!(await win())) setPaying(false); }}>다 같이 외쳤어요</button><button onClick={() => say([weekly.shout])}>읽어주기</button></div></Modal>}
     </section>
   );
 }

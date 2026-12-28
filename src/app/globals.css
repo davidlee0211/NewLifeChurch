@@ -91,9 +91,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px soli
 label{margin-bottom:5px}
 /* 풀밭 위에서도 아이들 체력이 보이게 흰 테를 두른다 */
 .m .hpb{height:14px;box-shadow:0 0 0 2px #fff}
-.qtday{display:grid;grid-template-columns:72px 2fr 3fr;gap:8px;align-items:center;margin-top:10px}.qtday b{font:20px/1.2 Jua,'Noto Sans KR',sans-serif}.qtday small{display:block;font:14px Jua,'Noto Sans KR',sans-serif;color:var(--soft)}
-@media(max-width:620px){.qtday{grid-template-columns:62px minmax(0,1fr)}.qtday b{grid-row:span 2}}
-.check{display:flex;align-items:center;gap:10px;cursor:pointer}.check input{width:26px;height:26px;padding:0;flex:none;accent-color:var(--leaf)}
 .made{margin-top:8px;padding:10px 14px;border:3px solid var(--leaf);border-radius:12px;font-weight:700}
 .cut{position:relative;overflow:hidden;aspect-ratio:640/171;margin-top:8px;border-radius:10px;background:#fff}.cut img{position:absolute;width:125%;max-width:none;left:-15%;top:-236.3%}
 .book{display:block;width:100%;height:auto;margin-top:10px;border-radius:8px}
@@ -110,9 +107,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:4
 .codes{width:100%;border-collapse:collapse;margin:10px 0}.codes th,.codes td{border-bottom:2px solid var(--line);padding:8px;text-align:left}.codes td+td{font:22px Jua,'Noto Sans KR',sans-serif;letter-spacing:.08em}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border-radius:16px;padding:12px 22px;font:19px/1.35 Jua,'Noto Sans KR',sans-serif;width:max-content;max-width:calc(100vw - 32px);text-align:center}
 .hero0{height:auto}.setup .scene{height:270px}
-#print{display:none}
-@media print{
-  body>*{display:none!important}body>#print{display:block!important}body{background:#fff}
-  #print .slip{display:inline-block;width:47%;margin:1%;border:2px dashed #888;border-radius:12px;padding:16px;break-inside:avoid;vertical-align:top;color:#000}
-  #print .slip b{font:26px Jua,'Noto Sans KR',sans-serif}#print .slip .n{font:34px Jua,'Noto Sans KR',sans-serif;letter-spacing:.12em}
-}
+/* 말씀 보기와 퀴즈 만들기 */
+@media(max-width:620px){nav:has(>:nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cut{max-width:640px}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0;max-width:560px}.days button{padding:6px 2px}.days small{display:block;font:15px Jua,'Noto Sans KR',sans-serif}.days [aria-pressed=true]{background:var(--gold)}
+.pages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.plain{border:0;padding:0;margin:0;min-width:0}.plain .card>.row{margin-bottom:8px}.plain input,.plain button{scroll-margin-bottom:110px} /* 아래 저장 줄에 가리지 않게 */
+.opt{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}.opt b{display:grid;place-items:center;height:34px;border-radius:50%;background:#eee1bd;font:19px Jua,'Noto Sans KR',sans-serif}.opt button{color:var(--soft)}.opt.on b,.opt.on button{background:var(--leaf);color:#fff}
+.savebar{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;padding:12px 0;background:var(--panel);border-top:3px solid var(--line)}.savebar p{flex:1 1 200px}
+.ops .no{display:inline-grid;place-items:center;width:1.5em;height:1.5em;margin-right:8px;border-radius:50%;background:#fff;font-style:normal}

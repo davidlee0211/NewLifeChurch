@@ -99,63 +99,63 @@ export function reviveAll(prev: BattleState) { const s = clone(prev); s.p.forEac
 export function rise(prev: BattleState) { const s = clone(prev), m = s.p[s.i]; m.hp = Math.round(fMax(m) * 0.6); return s; }
 export function nextTurn(prev: BattleState) { const s = clone(prev); s.i++; if (s.i >= s.p.length) { s.i = 0; s.r++; } return s; }
 
-/* ---------- 말씀과 문제 ---------- */
-/** qts는 월요일부터 금요일까지 다섯 칸. 본문이 비어 있으면 auto일 때는 매일성경이 나오고, 아니면 QT가 없다. */
+/* ---------- 말씀 ---------- */
 export type Qt = { qt: string; ask: string };
-export type Weekly = { auto?: boolean; qts: Qt[]; verses: string; quiz: string; sref: string; shout: string };
-export function lines(text: string, min: number): string[][] {
-  return text.split("\n").filter((l) => l.trim()).map((l, i) => {
-    const p = l.split("|").map((x) => x.trim()).filter(Boolean);
-    if (p.length < min) throw new Error(`${i + 1}번째 줄을 확인해 주세요: ${l.slice(0, 26)}`);
-    return p;
-  });
-}
 export const WEEKDAYS = ["월", "화", "수", "목", "금"];
 export const DEFAULT_ASK = "오늘 말씀에서 마음에 남은 것은 무엇인가요?";
-/** 그날의 QT. 주말이거나 본문이 없으면 null. su가 있으면 그 날짜의 매일성경이다 (qt는 서버가 채운다). */
-export function qtOn(w: Weekly, day: string): (Qt & { su?: string }) | null {
-  const x = w.qts[new Date(day + "T00:00:00Z").getUTCDay() - 1];
-  if (!x || (!x.qt && !w.auto)) return null;
-  return { qt: x.qt, ask: x.ask || DEFAULT_ASK, ...(x.qt ? {} : { su: day }) };
+/** 매일성경을 쓸 수 없는 교회에 보여주는 예시. 월요일부터 금요일까지 */
+const SAMPLE_QTS: Qt[] = [
+  { qt: "사무엘상 16:6-13", ask: "하나님은 사람의 무엇을 보신다고 하셨나요?" },
+  { qt: "사무엘상 17:1-11", ask: "골리앗을 본 이스라엘 사람들의 마음은 어땠을까요?" },
+  { qt: "사무엘상 17:32-37", ask: "다윗은 왜 골리앗을 무서워하지 않았을까요?" },
+  { qt: "사무엘상 17:38-40", ask: "다윗은 갑옷 대신 무엇을 들고 나갔나요?" },
+  { qt: "사무엘상 17:45-50", ask: "다윗이 골리앗 앞에서 용기를 낼 수 있었던 까닭은 무엇일까요?" },
+];
+export const SAMPLE_VERSES: [string, string][] = [
+  ["시편 23:1", "여호와는 나의 목자시니 내가 부족함이 없으리로다"],
+  ["빌립보서 4:13", "내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라"],
+  ["데살로니가전서 5:16", "항상 기뻐하라"],
+];
+/** 그날의 QT. 주말이면 null. auto면 그 날짜의 매일성경(su)이고 qt는 서버가 채운다. */
+export function qtOn(auto: boolean, day: string): (Qt & { su?: string }) | null {
+  const x = SAMPLE_QTS[new Date(day + "T00:00:00Z").getUTCDay() - 1];
+  return !x ? null : auto ? { qt: "", ask: DEFAULT_ASK, su: day } : x;
 }
-/** 자동일 때 이번 주에 외울 수 있는 큐티 날짜들 (월요일부터 오늘까지, 본문을 바꾼 요일은 뺀다) */
-export const memoryDays = (w: Weekly, week: string, today: string) =>
-  w.auto ? w.qts.flatMap((x, i) => { const d = addDays(week, i - 6); return x.qt || d > today ? [] : [d]; }) : [];
+/** 그 주일 앞의 월요일부터 금요일까지 */
+export const weekdaysOf = (week: string) => WEEKDAYS.map((_, i) => addDays(week, i - 6));
+/** 이번 주에 외울 수 있는 큐티 날짜들 (월요일부터 오늘까지) */
+export const memoryDays = (week: string, today: string) => weekdaysOf(week).filter((d) => d <= today);
 export const memoryRef = (day: string) => `${md(day)} 세 번 읽기`;
 /** 소리 내어 읽을 때: 사무엘상 17:45-47 → 사무엘상 17장 45절부터 47절 */
 export const speakRef = (r: string) => r.replace(/(\d+):(\d+)/g, "$1장 $2절").replace(/절?\s*[-~–]\s*/g, "절부터 ").replace(/(\d)$/, "$1절");
-/** 잘못되면 이유를 담아 throw */
-export function checkWeekly(w: Weekly) {
-  if (!w.auto && !w.qts.some((x) => x.qt)) throw new Error("QT 본문을 하루 이상 적어 주세요.");
-  if (!w.auto) w.qts.forEach((x, i) => { if (x.ask && !x.qt) throw new Error(`${WEEKDAYS[i]}요일 QT는 질문만 있어요. 본문도 적어 주세요.`); });
-  const v = lines(w.verses, 2);
-  if (!w.auto && !v.length) throw new Error("암송 구절을 한 절 이상 적어 주세요.");
-  if (new Set(v.map((x) => x[0])).size !== v.length) throw new Error("암송 구절의 장절이 서로 달라야 해요.");
-  const q = lines(w.quiz, 3);
-  if (q.length < 5) throw new Error("퀴즈를 5문제 이상 넣어 주세요.");
-  q.forEach((x, i) => { if (new Set(x.slice(1)).size !== x.length - 1) throw new Error(`${i + 1}번 문제에 같은 보기가 있어요.`); });
-  if (!w.shout) throw new Error("마지막에 외칠 말씀을 적어 주세요.");
+
+/* ---------- 보스전 퀴즈 ---------- */
+/** q 문제, o 보기(2~4개), a 정답 보기의 위치 (0부터, 안 골랐으면 -1) */
+export type Quiz = { q: string; o: string[]; a: number };
+export const QUIZ_MIN = 5, QUIZ_MAX = 30;
+/** 빈 문제와 빈 보기를 뺀 목록. 잘못되면 이유를 담아 throw */
+export function checkQuiz(list: Quiz[]): Quiz[] {
+  const out = list.flatMap((x, i) => {
+    const n = `${i + 1}번 문제`, q = x.q.trim(), all = x.o.map((t) => t.trim()), o = all.filter(Boolean);
+    if (!q && !o.length) return [];
+    if (!q) throw new Error(`${n}의 질문을 적어 주세요.`);
+    if (o.length < 2) throw new Error(`${n}의 보기를 두 개 이상 적어 주세요.`);
+    if (new Set(o).size !== o.length) throw new Error(`${n}에 같은 보기가 있어요.`);
+    if (!all[x.a]) throw new Error(`${n}의 정답을 골라 주세요.`);
+    return [{ q, o, a: o.indexOf(all[x.a]) }];
+  });
+  if (out.length < QUIZ_MIN) throw new Error(`퀴즈를 ${QUIZ_MIN}문제 이상 만들어 주세요. 지금은 ${out.length}문제예요.`);
+  if (out.length > QUIZ_MAX) throw new Error(`퀴즈는 ${QUIZ_MAX}문제까지 만들 수 있어요.`);
+  return out;
 }
-export const DEFAULT_WEEKLY: Weekly = {
-  qts: [
-    { qt: "사무엘상 16:6-13", ask: "하나님은 사람의 무엇을 보신다고 하셨나요?" },
-    { qt: "사무엘상 17:1-11", ask: "골리앗을 본 이스라엘 사람들의 마음은 어땠을까요?" },
-    { qt: "사무엘상 17:32-37", ask: "다윗은 왜 골리앗을 무서워하지 않았을까요?" },
-    { qt: "사무엘상 17:38-40", ask: "다윗은 갑옷 대신 무엇을 들고 나갔나요?" },
-    { qt: "사무엘상 17:45-50", ask: "다윗이 골리앗 앞에서 용기를 낼 수 있었던 까닭은 무엇일까요?" },
-  ],
-  verses: `시편 23:1 | 여호와는 나의 목자시니 내가 부족함이 없으리로다
-빌립보서 4:13 | 내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라
-데살로니가전서 5:16 | 항상 기뻐하라`,
-  quiz: `다윗이 골리앗을 이길 때 던진 것은? | 🪨 물맷돌 | 🏹 활 | 🔨 망치 | 🪓 도끼
-다윗이 돌보던 동물은? | 🐑 양 | 🐷 돼지 | 🐔 닭 | 🐟 물고기
-다윗이 시냇가에서 고른 돌은 몇 개였나요? | 🖐️ 다섯 개 | ☝️ 한 개 | ✌️ 두 개 | 🙌 열 개
-다윗이 양을 지키려고 물리친 동물은? | 🦁 사자와 곰 | 🐘 코끼리 | 🐍 뱀 | 🦊 여우
-사울 왕이 다윗에게 입혀 주려고 한 것은? | 🛡️ 갑옷 | 🧣 목도리 | 🧤 장갑 | 🎒 가방
-다윗은 누구를 믿고 싸웠나요? | 🙏 하나님 | 👑 사울 왕 | 💪 자기 힘 | 🗡️ 큰 칼`,
-  sref: "사무엘상 17:47",
-  shout: "전쟁은 여호와께 속한 것인즉 그가 너희를 우리 손에 붙이시리라",
-};
+export const DEFAULT_QUIZ: Quiz[] = [
+  { q: "다윗이 골리앗을 이길 때 던진 것은?", o: ["🏹 활", "🪨 물맷돌", "🔨 망치", "🪓 도끼"], a: 1 },
+  { q: "다윗이 돌보던 동물은?", o: ["🐑 양", "🐷 돼지", "🐔 닭", "🐟 물고기"], a: 0 },
+  { q: "다윗이 시냇가에서 고른 돌은 몇 개였나요?", o: ["☝️ 한 개", "✌️ 두 개", "🖐️ 다섯 개", "🙌 열 개"], a: 2 },
+  { q: "다윗이 양을 지키려고 물리친 동물은?", o: ["🐘 코끼리", "🐍 뱀", "🦊 여우", "🦁 사자와 곰"], a: 3 },
+  { q: "사울 왕이 다윗에게 입혀 주려고 한 것은?", o: ["🧣 목도리", "🛡️ 갑옷", "🧤 장갑", "🎒 가방"], a: 1 },
+  { q: "다윗은 누구를 믿고 싸웠나요?", o: ["👑 사울 왕", "💪 자기 힘", "🙏 하나님", "🗡️ 큰 칼"], a: 2 },
+];
 
 /* ---------- 날짜 (YYYY-MM-DD) ---------- */
 export const todayIn = (tz: string, now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

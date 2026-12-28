@@ -1,10 +1,10 @@
 import "server-only";
-import { WEEKDAYS, addDays, checkWeekly, level, newBattle, type BattleState, type Weekly } from "@/game/rules";
-import type { Codes, TeacherState } from "@/game/types";
+import { addDays, checkQuiz, level, newBattle, qtOn, QUIZ_MAX, SAMPLE_VERSES, type BattleState, type Quiz } from "@/game/rules";
+import type { Codes, DayWord, TeacherState } from "@/game/types";
 import { teacherFields } from "./auth";
-import { dates, int, jobOf, kidsWhere, review, setJob, startXp, str, toQuest, uuid, weeklyFor, type Input } from "./common";
+import { dates, int, jobOf, kidsWhere, quizFor, review, setJob, startXp, str, toQuest, uuid, type Input } from "./common";
 import { db, Fail, isDuplicate, must } from "./db";
-import { suAllowed, suRef } from "./su";
+import { suAllowed, suImages, suRef } from "./su";
 import { checkPassword, hashPassword, limit, newCode, signIn, type Row } from "./session";
 
 type Ctx = { me: Row; church: Row };
@@ -13,8 +13,8 @@ export async function state({ me, church }: Ctx): Promise<TeacherState> {
   const [ks, att, wait, w0, w1, ts, bs, ch] = await Promise.all([
     kidsWhere("church_id", c),
     must(db().from("lk_attendance").select("kid_id").eq("church_id", c).eq("sunday", week)) as Promise<Row[]>,
-    must(db().from("lk_quests").select("*, kid:lk_kids(teacher_guardian)").eq("church_id", c).eq("status", "wait").order("created_at").limit(500)) as Promise<Row[]>,
-    weeklyFor(church, week), weeklyFor(church, next),
+    must(db().from("lk_quests").select("*").eq("church_id", c).eq("status", "wait").lte("day", late).order("created_at").limit(500)) as Promise<Row[]>,
+    quizFor(church, week), quizFor(church, next),
     must(db().from("lk_teachers").select("id, name, login_id, is_owner").eq("church_id", c).order("created_at")) as Promise<Row[]>,
     must(db().from("lk_battles").select("id, state").eq("church_id", c).eq("status", "active")) as Promise<Row[]>,
     must(db().from("lk_churches").select("stage").eq("id", c).single()) as Promise<Row>,
@@ -23,11 +23,11 @@ export async function state({ me, church }: Ctx): Promise<TeacherState> {
   return {
     church: { name: church.name, code: church.code, stage: ch.stage, su: suAllowed(church) }, me: { id: me.id, name: me.name, owner: me.is_owner }, today, week,
     kids: ks.map(({ row, kid }) => ({
-      ...kid, att: here.has(kid.id), teacherGuardian: row.teacher_guardian,
+      ...kid, att: here.has(kid.id),
       siblings: ks.filter((o) => o.row.guardian_id === row.guardian_id && o.kid.id !== kid.id).map((o) => o.kid.id),
     })),
-    pending: wait.filter((q) => q.kid.teacher_guardian || q.day <= late).map(toQuest),
-    weekly: { [week]: w0, [next]: w1 },
+    pending: wait.map(toQuest),
+    quiz: { [week]: w0, [next]: w1 },
     teachers: ts.map((t) => ({ id: t.id, name: t.name, loginId: t.login_id, owner: t.is_owner })),
     battle: bs[0] ? { id: bs[0].id, state: bs[0].state } : null,
   };
@@ -78,7 +78,6 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
   },
   rename: async (c, i) => { await patch((await kidOf(c, i.kid)).id, { name: str(i.name, 12, 1) }); },
   job: async (c, i) => { await setJob(await kidOf(c, i.kid), jobOf(i.job)); },
-  teacherGuardian: async (c, i) => { await patch((await kidOf(c, i.kid)).id, { teacher_guardian: i.on === true }); },
   sibling: async (c, i) => {
     const k = await kidOf(c, i.kid), s = i.sibling ? await kidOf(c, i.sibling) : null;
     if (s?.id === k.id) throw new Fail("다른 아이를 골라 주세요.");
@@ -101,20 +100,22 @@ export const actions: Record<string, (c: Ctx, i: Input) => Promise<unknown>> = {
     if (i.who === "parent") await withCode(6, (code) => must(db().from("lk_guardians").update({ code }).eq("id", k.guardian_id).select("id")));
     else await withCode(4, (code) => patch(k.id, { code }));
   },
-  weekly: async ({ church }, i) => {
+  quiz: async ({ church }, i) => {
     const { week } = dates(church), at = i.week as string;
     if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 고칠 수 있어요.");
-    const d = (i.data || {}) as Input;
-    const data: Weekly = { auto: suAllowed(church) && d.auto !== false, qts: WEEKDAYS.map((_, n) => { const x = (Array.isArray(d.qts) && d.qts[n]) || {}; return { qt: str(x.qt, 100), ask: str(x.ask, 300) }; }), verses: str(d.verses, 3000), quiz: str(d.quiz, 12000), sref: str(d.sref, 100), shout: str(d.shout, 300) };
-    try { checkWeekly(data); } catch (e) { throw new Fail((e as Error).message); }
-    await must(db().from("lk_weekly").upsert({ church_id: church.id, week: at, data }).select("week"));
+    const list = (Array.isArray(i.quiz) ? i.quiz.slice(0, QUIZ_MAX + 20) : []).map((x): Quiz => ({ q: str(x?.q, 200), o: (Array.isArray(x?.o) ? x.o.slice(0, 4) : []).map((t: unknown) => str(t, 100)), a: int(x?.a, -1, 3) }));
+    let quiz: Quiz[];
+    try { quiz = checkQuiz(list); } catch (e) { throw new Fail((e as Error).message); }
+    await must(db().from("lk_weekly").upsert({ church_id: church.id, week: at, data: { quiz } }).select("week"));
   },
-  /** 그 주 월~금의 매일성경 본문 (미리 보기용) */
-  suWeek: async ({ church }, i) => {
-    const { week } = dates(church), at = i.week as string;
-    if (!suAllowed(church)) throw new Fail("이 교회는 매일성경을 쓸 수 없어요.", 403);
-    if (![week, addDays(week, 7)].includes(at)) throw new Fail("이번 주나 다음 주만 볼 수 있어요.");
-    return { refs: await Promise.all(WEEKDAYS.map((_, n) => suRef(addDays(at, n - 6)))) };
+  /** 하루치 말씀 (앞뒤 4주) */
+  day: async ({ church }, i): Promise<DayWord> => {
+    const { week } = dates(church), day = typeof i.day === "string" && /^\d{4}-\d\d-\d\d$/.test(i.day) && i.day >= addDays(week, -34) && i.day <= addDays(week, 26) ? i.day : "";
+    const x = day && !Number.isNaN(Date.parse(day)) && qtOn(suAllowed(church), day);
+    if (!x) throw new Fail("볼 수 없는 날짜예요.");
+    if (!x.su) return { qt: x.qt, ask: x.ask, images: [], verses: SAMPLE_VERSES };
+    const [qt, images] = await Promise.all([suRef(day), suImages(day).catch(() => [] as string[])]);
+    return { qt, ask: x.ask, images, verses: [] };
   },
   addTeacher: async (c, i) => {
     ownerOnly(c);

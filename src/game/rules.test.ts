@@ -73,34 +73,26 @@ test("날짜: 주일은 그날, 월요일은 다가오는 주일", () => {
   assert.deepEqual([R.todayIn("Asia/Seoul", t), R.todayIn("America/Toronto", t)], ["2026-12-28", "2026-12-27"]);
 });
 test("이름은 띄어쓰기와 한글 조합 방식이 달라도 같다", () => assert.equal(R.nameKey(" 김 하늘 ".normalize("NFD")), R.nameKey("김하늘")));
-test("말씀과 문제 검사", () => {
-  R.checkWeekly(R.DEFAULT_WEEKLY);
-  assert.throws(() => R.checkWeekly({ ...R.DEFAULT_WEEKLY, quiz: "문제 | 답 | 오답" }), /5문제/);
-  assert.throws(() => R.checkWeekly({ ...R.DEFAULT_WEEKLY, verses: "시편 1:1" }), /1번째 줄/);
+test("퀴즈 검사: 빈 것은 빼고 정답 위치를 맞춘다", () => {
+  assert.deepEqual(R.checkQuiz(R.DEFAULT_QUIZ), R.DEFAULT_QUIZ);
+  const D = R.DEFAULT_QUIZ, x = (v: Partial<R.Quiz>) => [{ q: "문제", o: ["가", "", "나", ""], a: 2, ...v }, ...D];
+  assert.deepEqual(R.checkQuiz([{ q: " ", o: ["", ""], a: -1 }, ...x({})])[0], { q: "문제", o: ["가", "나"], a: 1 });
+  assert.throws(() => R.checkQuiz(D.slice(0, 4)), /5문제 이상.*4문제/);
+  assert.throws(() => R.checkQuiz(x({ q: "" })), /1번 문제의 질문/);
+  assert.throws(() => R.checkQuiz(x({ o: ["가"], a: 0 })), /두 개 이상/);
+  assert.throws(() => R.checkQuiz(x({ o: ["가", "가 "], a: 0 })), /같은 보기/);
+  assert.throws(() => R.checkQuiz(x({ a: 1 })), /정답/);
+  assert.throws(() => R.checkQuiz(x({ a: -1 })), /정답/);
 });
-test("QT는 월요일부터 금요일까지, 요일마다 다르다", () => {
-  const w = { ...R.DEFAULT_WEEKLY, qts: ["가", "나", "", "라", "마"].map((qt) => ({ qt, ask: "" })) };
+test("QT는 월요일부터 금요일까지. 자동이면 그날의 매일성경", () => {
   // 2026-12-28은 월요일
-  assert.deepEqual(["28", "29", "30", "31"].map((d) => R.qtOn(w, "2026-12-" + d)?.qt), ["가", "나", undefined, "라"]);
-  assert.deepEqual(["01", "02", "03", "04"].map((d) => R.qtOn(w, "2027-01-" + d)?.qt), ["마", undefined, undefined, "가"]);
-  assert.equal(R.qtOn(w, "2026-12-28")?.ask, R.DEFAULT_ASK);
-  R.checkWeekly(w);
-  assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map(() => ({ qt: "", ask: "" })) }), /하루 이상/);
-  assert.throws(() => R.checkWeekly({ ...w, qts: w.qts.map((x) => ({ ...x, ask: "질문" })) }), /수요일/);
-});
-test("매일성경 자동: 빈 요일은 그날의 매일성경, 적은 요일은 적은 본문", () => {
-  const w = { ...R.DEFAULT_WEEKLY, auto: true, qts: ["", "나", "", "", ""].map((qt, i) => ({ qt, ask: i ? "" : "질문" })) };
-  R.checkWeekly(w);
-  assert.deepEqual(R.qtOn(w, "2026-12-28"), { qt: "", ask: "질문", su: "2026-12-28" });
-  assert.deepEqual(R.qtOn(w, "2026-12-29"), { qt: "나", ask: R.DEFAULT_ASK });
-  assert.equal(R.qtOn(w, "2027-01-02"), null);
+  assert.deepEqual(R.qtOn(true, "2026-12-28"), { qt: "", ask: R.DEFAULT_ASK, su: "2026-12-28" });
+  assert.equal(R.qtOn(false, "2027-01-01")?.qt, "사무엘상 17:45-50");
+  assert.deepEqual(["2027-01-02", "2027-01-03"].map((d) => R.qtOn(true, d)), [null, null]);
 });
 test("자동 암송은 이번 주 월요일부터 오늘까지", () => {
-  const w = { ...R.DEFAULT_WEEKLY, auto: true, verses: "", qts: ["", "나", "", "", ""].map((qt) => ({ qt, ask: "" })) };
-  R.checkWeekly(w);
-  assert.deepEqual(R.memoryDays(w, "2027-01-03", "2026-12-30"), ["2026-12-28", "2026-12-30"]);
-  assert.equal(R.memoryDays(w, "2027-01-03", "2027-01-03").length, 4);
-  assert.deepEqual(R.memoryDays({ ...w, auto: false }, "2027-01-03", "2027-01-03"), []);
+  assert.deepEqual(R.memoryDays("2027-01-03", "2026-12-30"), ["2026-12-28", "2026-12-29", "2026-12-30"]);
+  assert.equal(R.memoryDays("2027-01-03", "2027-01-03").length, 5);
 });
 test("장절을 소리 내어 읽기 좋게 바꾼다", () => {
   assert.equal(R.speakRef("사무엘상 17:45-47"), "사무엘상 17장 45절부터 47절");

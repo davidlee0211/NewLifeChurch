@@ -20,6 +20,28 @@ export function Submit({ busy, children }: { busy: boolean; children: ReactNode 
   return <button className="go" disabled={!ready || busy}>{ready ? children : "준비하고 있어요"}</button>;
 }
 
+/** 글을 복사하고 단추에 결과를 보여준다 (창이 열려 있으면 아래 알림이 가려지므로) */
+async function toClipboard(text: Promise<string>, near: HTMLElement) {
+  try { // 사파리는 누른 순간에 바로 복사를 시작해야 해서, 글이 도착하기 전에 약속만 먼저 넘긴다
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then((t) => new Blob([t], { type: "text/plain" })) })]);
+  } catch {
+    const box = document.createElement("textarea");
+    box.value = await text; box.style.cssText = "position:fixed;opacity:0"; box.readOnly = true;
+    near.append(box); box.select();
+    const ok = document.execCommand("copy");
+    box.remove();
+    if (!ok) throw new Error("복사 실패");
+  }
+}
+export function Copy({ text, children }: { text: () => Promise<string | null>; children: ReactNode }) {
+  const [done, setDone] = useState("");
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(""), 2200); return () => clearTimeout(t); }, [done]);
+  return <button onClick={async (e) => {
+    const near = e.currentTarget.parentElement!, got = text().then((t) => { if (!t) throw new Error("글 없음"); return t; });
+    try { await toClipboard(got, near); setDone("복사했어요"); } catch { setDone("복사하지 못했어요"); }
+  }}><span role="status">{done || children}</span></button>;
+}
+
 export type Act = <R = Record<string, unknown>>(action: string, input?: object) => Promise<R | null>;
 /** 역할별 데이터. act()는 성공하면 결과(없으면 {}), 실패하면 알림을 띄우고 null을 돌려준다. */
 export function useRole<S>(role: "kid" | "parent" | "teacher" | "super") {
@@ -28,7 +50,7 @@ export function useRole<S>(role: "kid" | "parent" | "teacher" | "super") {
   const [busy, setBusy] = useState(false);
   const seq = useRef(0);
   const act = useCallback(async (action: string, input: object = {}) => {
-    const quiet = action === "state" || action === "battleSave", n = ++seq.current;
+    const quiet = ["state", "battleSave", "day", "su"].includes(action), n = ++seq.current;
     if (!quiet) setBusy(true);
     try {
       const r = await post<{ result?: unknown; state?: S }>(`${role}/${action}`, input);
